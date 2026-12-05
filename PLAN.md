@@ -85,8 +85,13 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - [x] Vite + React + MapLibre scaffold, Pages deploy workflow, venue/slot types, 6 seed pins.
 - [x] Pushed to GitHub. [ ] Cody: enable Pages (Settings → Pages → Source: GitHub Actions); build passes, deploy step fails until then.
 - [x] All researched venues on the map with filters (bookable, open this season, indoor, public/clubs), list view sorted by price, booking cards.
-- [ ] Replace approximate coordinates (only Riverbank verified) with dataset values or geocoding.
-- [ ] Verify in a browser: Sutton East calendar feed (loaded by the Hydrogen Calendar Embeds WordPress plugin via JS), Vanderbilt appfinder, RIOC CivicPermits calendar, Court 16 pricing PDF, NYC Parks ids 2/12/13 (3 and 9 confirmed). Needs the Chrome extension connected; WebFetch and the sandbox can't run JS or reach data.cityofnewyork.us / nycgovparks.org.
+- [x] Coordinates: NYC Parks sites from Open Data `qnem-b8re` (court polygons, Manhattan, tennis=true, clustered by gispropnum); clubs geocoded with Nominatim. Still approximate: Sutton East, Octagon, Hudson River Park.
+- [x] Browser checks (2026-12-05, Cody's Chrome):
+  - Sutton East: public Google Calendar ICS `https://calendar.google.com/calendar/ical/desk%40suttoneasttennis.com/public/basic.ics` (served via their `/wp-json/hycal/v1/ics-proxy`). Currently EMPTY (no events at all). Cheap to poll; may fill up later.
+  - Vanderbilt: Mindbody widget, public, no login. `https://go.mindbodyonline.com/book/widgets/appointments/view/8e8019a39b/schedule?locationId=1&serviceId=30&staffId=100000060` shows open start times per day (7 days). Data comes from Next.js server actions (POST, action ids change per deploy), so scrape with a headless browser reading the rendered times, not a raw API.
+  - RIOC Octagon: public calendar at `rioc.civicpermits.com/Calendar` (sites "Octagon Tennis Court 1–6"), but it shows no tennis bookings even in season months, so not usable for availability. Booking itself needs a login.
+  - Court 16 FiDi: no tennis court rental (classes, lessons, ball machine $126/hr non-member; court rental is pickleball only). Removed.
+  - NYC Parks ids confirmed via alec-hue/nyc-tennis-courts `tennis.py`: 2 Riverside 119, 3 Riverside Clay 96, 9 Sportime, 12 Central Park, 13 Sutton East. Off-season, every /availability/{id} redirects to the main page.
 
 ### M2 — Availability ingestion
 - Scraper adapters (start with NYC Parks) → `Slot { venueId, court?, start, end, status, price, bookingUrl, fetchedAt }`.
@@ -103,7 +108,7 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 
 ## Open questions
 - Winter: NYC Parks outdoor season is over until April, so indoor/bubble venues are what's bookable now.
-- Conflicting facts to resolve: Sportime court count, Washington Market Park courts, East River Park court count (6 vs 12). Roosevelt Island fee resolved: $25 per court for individuals (RIOC fee schedule).
+- Conflicting facts to resolve: Sportime court count, Washington Market Park courts, East River Park has 12 courts (Open Data). Roosevelt Island fee resolved: $25 per court for individuals (RIOC fee schedule).
 
 ## Status log
 - **2026-12-04:** Kicked off. Plan + decisions recorded. Court inventory research done. Scaffold built and committed locally. Repo `cjmckee/tennis-map` exists but Claude's GitHub app can't see it yet. NYC Parks research done (5 online sites, scrapeable HTML, datacenter-IP block). Private clubs research done: most venues login-gated; Sutton East calendar + Vanderbilt widget are the live-data candidates for winter.
@@ -114,3 +119,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-05:** Shipped the When picker, slot verdicts and prices, sort control, grouped list, price pins, Your slot box, shareable links. 19 tests. Missing hours for 8 venues show as 'Hours unknown'.
 - **2026-12-05:** Replaced A–Z with Closest (rough location, map-center fallback, distance on each row, blue dot). Fixed the mobile drawer tap targets. 22 tests.
 - **2026-12-05:** Data pass. Parks season is now a yearly rule. Hours for Riverside Clay, Sutton East, East River, Court 16; Central Park 7am, SPORTIME 6:30am. Seasons confirmed for Riverbank, Octagon, Sutton East summer. Octagon $25. RIRC summer rates and 11:30pm close, MPRC weekend 7am (2026/27 sheet). Removed Midtown (closed) and Hudson River TC (members only). 18 venues, 25 tests. Coordinates and browser checks still pending (Chrome extension wasn't connected).
+- **2026-12-05:** Browser pass in Cody's Chrome. Live-data sources: Vanderbilt (Mindbody, headless scrape), Sutton East ICS (public but empty), Octagon calendar not usable. Coordinates verified for 14 venues (Fort Washington and Randall's pins moved ~500m). Removed Court 16 (no tennis court rental). Octagon has 6 courts. 17 venues.

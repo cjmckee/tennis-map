@@ -1,6 +1,6 @@
 # Manhattan tennis venues
 
-_Generated from `src/data/venues.ts` (18 venues). Non-member prices. NYC Parks courts also need a permit, which only covers the outdoor season. Edit the data file, then run `npx tsx scripts/venues-md.ts`._
+_Generated from `src/data/venues.ts` (17 venues). Non-member prices. NYC Parks courts also need a permit, which only covers the outdoor season. Edit the data file, then run `npx tsx scripts/venues-md.ts`._
 
 ## Public courts
 
@@ -15,7 +15,7 @@ _Generated from `src/data/venues.ts` (18 venues). Non-member prices. NYC Parks c
 | Inwood Hill Park | Inwood | Outdoor | 9 | Walk on | Free + permit | Apr 4 – Nov 22 |
 | [Hudson River Park](https://hudsonriverpark.org/activities/tennis/) | West Village | Outdoor | 3 | Walk on | Free | All year |
 | [Riverbank State Park](https://www.parks.ny.gov/parks/riverbank/amenities.aspx) | Hamilton Heights | Outdoor | 4 | Email (NY State Parks) | Free | Apr 1 – Nov 30 |
-| [Octagon Tennis Courts](https://www.rioc.ny.gov/community/permits/tennis-information) | Roosevelt Island | Outdoor | 3 | [Request online (Roosevelt Island (RIOC))](https://rioc.civicpermits.com/) | $25/hr | Apr 1 – Nov 30 |
+| [Octagon Tennis Courts](https://www.rioc.ny.gov/community/permits/tennis-information) | Roosevelt Island | Outdoor | 6 | [Request online (Roosevelt Island (RIOC))](https://rioc.civicpermits.com/) | $25/hr | Apr 1 – Nov 30 |
 
 ## Clubs that rent courts by the hour
 
@@ -28,4 +28,3 @@ _Generated from `src/data/venues.ts` (18 venues). Non-member prices. NYC Parks c
 | [Vanderbilt Tennis Club](https://vanderbilttennisclub.com) | Midtown East | Indoor | 1 | [Request online (Vanderbilt)](https://vanderbilttennisclub.com/appfinder/) | $110–447/hr | All year |
 | [Columbia Milstein Tennis Center](https://gocolumbialions.com/sports/2019/12/13/milstein-family-tennis-center-information-site) | Inwood | Both | 12 | [Book online (Columbia (Blume))](https://blumecustomer.com/cmportal/columbia/login) | $70–160/hr | All year |
 | [Yorkville Tennis Club](https://yorkvilletennisclub.com) | Yorkville | Indoor | 2 | Call (The club) (212) 987-0301 | Price not published | Closed until 2027-03-01 |
-| Court 16 FiDi | Financial District | Indoor | 4 | Book online (Court 16) | $140/hr | All year |
