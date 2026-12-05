@@ -8,6 +8,7 @@ import { isReservable, listPrice, venueStatus } from './lib/status'
 import { pinElement } from './components/VenueIcon'
 import { VenueDetail } from './components/VenueDetail'
 import { VenueList } from './components/VenueList'
+import { loadForecast, type Forecast } from './lib/weather'
 import { InfoSheet, type SheetKind } from './components/InfoSheets'
 import { WhenPicker } from './components/WhenPicker'
 import { evaluateSlot, fmtSlot as fmtSlotSafe, VERDICT_GROUP, VERDICT_ORDER, type SlotResult } from './lib/slot'
@@ -99,6 +100,11 @@ export default function App() {
   }, [sort, origin])
   const [pickerOpen, setPickerOpen] = useState(false)
   const now = useMemo(() => new Date(), [])
+  // Rough weather for outdoor courts. Fetched once in the browser, no backend.
+  const [forecast, setForecast] = useState<Forecast | null>(null)
+  useEffect(() => {
+    loadForecast().then(setForecast)
+  }, [])
   const [when, setWhen] = useState<When>(() => {
     const fromUrl = fromSearch(window.location.search, now)
     if (fromUrl) return fromUrl
@@ -169,7 +175,8 @@ export default function App() {
     basemapStyle().then((style) => {
       if (cancelled) return
       const bounds = new maplibregl.LngLatBounds()
-      for (const v of venues) bounds.extend([v.lng, v.lat])
+      // Open on Manhattan; the other boroughs are a zoom-out away
+      for (const v of venues) if (v.borough === 'Manhattan') bounds.extend([v.lng, v.lat])
       map = new maplibregl.Map({ container: el, style, bounds, fitBoundsOptions: { padding: 48 }, attributionControl: { compact: true } })
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
       map.on('click', () => setSelected(null))
@@ -272,7 +279,7 @@ export default function App() {
             </svg>
           </span>
           <h1>tennis-map</h1>
-          <span className="sub">Manhattan</span>
+          <span className="sub">NYC</span>
           <button className="link about" onClick={() => setSheet({ kind: 'about' })}>
             About
           </button>
@@ -324,6 +331,7 @@ export default function App() {
               onClose={() => setSelected(null)}
               openSheet={setSheet}
               slot={slot ? { q: slot, r: results.get(selected.id)! } : undefined}
+              forecast={forecast}
               onChangeWhen={() => setPickerOpen(true)}
             />
           ) : (
@@ -381,7 +389,7 @@ export default function App() {
                   aria-label="Search venues"
                 />
               </div>
-              <VenueList sections={sections} now={now} onPick={setSelected} distances={distances} />
+              <VenueList sections={sections} now={now} onPick={setSelected} distances={distances} forecast={forecast} at={slot?.start ?? now} />
             </>
           )}
         </aside>

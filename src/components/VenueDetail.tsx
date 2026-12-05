@@ -1,3 +1,4 @@
+import { fmtWeather, weatherAt, type Forecast } from '../lib/weather'
 import type { BookingOption, RateRule, RateTable, SurfaceType, Venue } from '../lib/types'
 import { AMENITY_LABEL, SURFACE_INFO, lineStyle } from '../lib/info'
 import { columns, fmtTime, ruleAt, tableInSeason } from '../lib/rates'
@@ -183,6 +184,7 @@ export function VenueDetail({
   openSheet,
   slot,
   onChangeWhen,
+  forecast,
 }: {
   venue: Venue
   onClose: () => void
@@ -190,10 +192,12 @@ export function VenueDetail({
   openSheet: (s: SheetKind) => void
   slot?: { q: SlotQuery; r: SlotResult }
   onChangeWhen: () => void
+  forecast?: Forecast | null
 }) {
   const status = slot ? { label: slot.r.label, tone: slot.r.tone, open: slot.r.verdict !== 'closed' } : venueStatus(v, now)
   const hit = slot ? rulesHit(v, slot.q) : undefined
   const slotDate = slot?.q.start ?? now
+  const wx = forecast && v.setting === 'outdoor' && status.open ? weatherAt(forecast, slotDate) : undefined
   const primary = primaryOption(v, now)
   const ordered = [...v.booking].sort((a, b) => Number(b === primary) - Number(a === primary) || Number(optionOpen(v, b, now)) - Number(optionOpen(v, a, now)))
   const needsPermit = v.booking.some((o) => o.permit)
@@ -213,9 +217,14 @@ export function VenueDetail({
         <div className="detail-title">
           <h2>{v.name}</h2>
           <p className="place">
-            {v.neighborhood} · {v.kind === 'public' ? 'Public' : 'Club'}
+            {v.neighborhood}{v.borough !== 'Manhattan' ? `, ${v.borough}` : ''} · {v.kind === 'public' ? 'Public' : 'Club'}
           </p>
           <span className={`badge ${status.tone}`}>{status.label}</span>
+          {wx && (
+            <p className={`weather ${wx.tone}`}>
+              {slot ? 'Forecast' : 'Now'} {fmtWeather(wx)}
+            </p>
+          )}
         </div>
         <button className="close" onClick={onClose} aria-label="Close">
           ×

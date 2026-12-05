@@ -49,7 +49,10 @@ export interface Season {
   verified?: boolean
 }
 
-export type DayType = 'weekday' | 'weekend' | 'daily'
+/** weekday = Mon–Fri. monThu and fri split weekdays for clubs that price Friday nights differently. */
+export type DayType = 'weekday' | 'weekend' | 'daily' | 'monThu' | 'fri'
+
+export type Borough = 'Manhattan' | 'Brooklyn' | 'Queens' | 'Bronx' | 'Staten Island'
 
 export interface RateRule {
   days: DayType
@@ -147,6 +150,7 @@ export interface Venue {
   headsUp?: HeadsUp[]
   address: string
   neighborhood: string
+  borough: Borough
   lat: number
   lng: number
   /** false when the pin is an approximate placement */

@@ -109,6 +109,13 @@ export function priceText(p: Price): string {
 /** Compact price for the list: "Free", "$15/hr", "From $79", or "" */
 export function listPrice(v: Venue, d: Date): { text: string; permit: boolean } {
   const usable = v.booking.filter((o) => optionOpen(v, o, d))
+  // A price table for today beats an option's all-year range (Prospect Park: $15 in summer, $44+ in winter)
+  const table = usable.length ? v.rates?.find((t) => inSeason(t.season, d)) : undefined
+  if (table?.rules.length) {
+    const prices = table.rules.map((r) => r.price)
+    const lo = Math.min(...prices)
+    return { text: lo === Math.max(...prices) ? `$${lo}/hr` : `From $${lo}`, permit: usable.some((o) => o.permit) && !usable.some((o) => !o.permit) }
+  }
   const pool = usable.length ? usable : v.booking
   const priced = pool.filter((o) => o.price.kind !== 'unpublished')
   if (!priced.length) return { text: '', permit: false }

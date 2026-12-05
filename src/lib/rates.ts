@@ -31,8 +31,12 @@ export function ruleAt(t: RateTable, d: Date): RateRule | undefined {
   return match(d, mins) ?? match(prev, mins + 24 * 60)
 }
 
-function dayMatches(days: DayType, d: Date) {
-  return days === 'daily' || (days === 'weekend') === isWeekend(d)
+export function dayMatches(days: DayType, d: Date) {
+  const w = d.getDay()
+  if (days === 'daily') return true
+  if (days === 'monThu') return w >= 1 && w <= 4
+  if (days === 'fri') return w === 5
+  return (days === 'weekend') === isWeekend(d)
 }
 
 /** Group a table's rules into display columns: Weekdays / Weekends, or Every day */
@@ -41,6 +45,8 @@ export function columns(t: RateTable): { title: string; days: DayType; rules: Ra
   const cols = [
     { title: 'Every day', days: 'daily' as const, rules: by('daily') },
     { title: 'Weekdays', days: 'weekday' as const, rules: by('weekday') },
+    { title: 'Mon–Thu', days: 'monThu' as const, rules: by('monThu') },
+    { title: 'Friday', days: 'fri' as const, rules: by('fri') },
     { title: 'Weekends', days: 'weekend' as const, rules: by('weekend') },
   ]
   return cols.filter((c) => c.rules.length)

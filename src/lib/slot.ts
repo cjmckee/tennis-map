@@ -1,5 +1,6 @@
 import type { BookingOption, DayType, OpenHours, RateRule, RateTable, Venue } from './types'
 import { fmtDay, inSeason } from './status'
+import { dayMatches } from './rates'
 
 export type Game = 'singles' | 'doubles'
 
@@ -51,8 +52,6 @@ const toMin = (hhmm: string) => {
 const SUNSET = [16 * 60 + 55, 17 * 60 + 30, 19 * 60 + 5, 19 * 60 + 35, 20 * 60 + 5, 20 * 60 + 30, 20 * 60 + 25, 19 * 60 + 50, 19 * 60 + 5, 18 * 60 + 20, 16 * 60 + 40, 16 * 60 + 30]
 export const sunsetMinutes = (d: Date) => SUNSET[d.getMonth()]
 
-const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6
-const dayMatches = (days: DayType, d: Date) => days === 'daily' || (days === 'weekend') === isWeekend(d)
 
 const addMinutes = (d: Date, m: number) => new Date(d.getTime() + m * 60_000)
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())

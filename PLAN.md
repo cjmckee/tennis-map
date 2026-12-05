@@ -6,6 +6,7 @@ _Living doc. Update the Status Log at the end of every session._
 Interactive map of NYC showing every publicly bookable tennis court. Users search by day + time + area and see available (or likely-available) slots with approximate cost and a direct booking link.
 
 **Scope v1:** Manhattan only (incl. Randall's Island & Roosevelt Island, which are in the borough).
+**Scope v1.1 (2026-12-05):** plus indoor/bubble venues in the other boroughs, held to the same bar. Data standard in `DATA.md`, enforced by `src/lib/__tests__/data-quality.test.ts`. Map still opens on Manhattan.
 
 ## Decisions (2026-12-04)
 - **Venues v1:** NYC Parks reservation sites + private/indoor clubs with non-member hourly rates. Walk-on courts optional context pins.
@@ -106,6 +107,13 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 ### M5 — Expand
 - Other boroughs (Alley Pond, Cunningham, McCarren, Mill Pond), more clubs, alerts.
 
+## Outer boroughs and weather (shipped 2026-12-05)
+- Cody: keep data quality high, don't add low-confidence venues. Avoid scheduled jobs for now.
+- Added 7 venues: USTA NTC, Cunningham, Commonpoint (Alley Pond), Cary Leeds, Stadium Tennis (Mill Pond, Parks id 4), Prospect Park, McCarren. All from current operator pages; McCarren has no published price sheet, so its price is "not published" plus phone and CatchCorner link.
+- Not added yet: summer outdoor play at Cunningham and Commonpoint (cards say so), Lincoln Terrace and other outdoor-only courts.
+- Model: `borough` on every venue, `monThu` and `fri` day types (Prospect prices Friday nights differently), list price uses today's price table.
+- Weather: Open-Meteo hourly forecast for one midtown point, fetched in the browser once per hour (no key, no backend). Outdoor venues only: snow on the ground, snow or rain likely, below freezing, cold, windy. Logic in `src/lib/weather.ts` with tests. May not load inside the claude.ai preview if outside requests are blocked there.
+
 ## Open questions
 - Winter: NYC Parks outdoor season is over until April, so indoor/bubble venues are what's bookable now.
 - Conflicting facts to resolve: Sportime court count, Washington Market Park courts, East River Park has 12 courts (Open Data). Roosevelt Island fee resolved: $25 per court for individuals (RIOC fee schedule).
@@ -122,3 +130,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-05:** Browser pass in Cody's Chrome. Live-data sources: Vanderbilt (Mindbody, headless scrape), Sutton East ICS (public but empty), Octagon calendar not usable. Coordinates verified for 14 venues (Fort Washington and Randall's pins moved ~500m). Removed Court 16 (no tennis court rental). Octagon has 6 courts. 17 venues.
 - **2026-12-05:** Winter walk-on for Central Park (hard courts), Riverside 119, East River, Fort Washington. 28 tests.
 - **2026-12-05:** Cody's corrections: Riverside 96 closed in winter (119 open), Frederick Johnson open, Inwood Hill closed until 2028.
+- **2026-12-05:** Data standard (DATA.md + data-quality test). 7 outer-borough indoor venues, 3 last pins verified (Octagon, Hudson River Park, Sutton East). Weather flags via Open-Meteo. 24 venues, 53 tests.

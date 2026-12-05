@@ -329,3 +329,11 @@ a { color: var(--accent); }
 /* Rough location dot for "Closest" */
 .you-dot { width: 18px; height: 18px; border-radius: 50%; background: #1c7ed6; border: 3px solid #fff; box-shadow: 0 0 0 8px rgb(28 126 214 / 0.18), 0 1px 4px rgb(0 0 0 / 0.3); }
 .miles { color: #1c1f1a; font-weight: 600; }
+
+/* Rough weather for outdoor courts */
+.weather { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.weather.warn { color: #a15c00; }
+.weather.bad { color: #c92a2a; font-weight: 600; }
+.vrow-weather { display: block; font-size: 12px; margin-top: 2px; }
+.vrow-weather.warn { color: #a15c00; }
+.vrow-weather.bad { color: #c92a2a; font-weight: 600; }

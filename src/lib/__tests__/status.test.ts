@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { venues } from '../../data/venues'
-import { inSeason, seasonFor, venueStatus } from '../status'
+import { inSeason, listPrice, seasonFor, venueStatus } from '../status'
 import type { Season } from '../types'
 
 const parks: Season = { from: '04-04', to: '11-22', rule: 'nycParks' }
@@ -39,5 +39,12 @@ describe('NYC Parks winter walk-on', () => {
     expect(venueStatus(v('riverside-119'), d).open).toBe(true)
     expect(venueStatus(v('frederick-johnson'), d).open).toBe(true)
     expect(venueStatus(v('inwood-hill'), d).label).toBe('Closed until 2028')
+  })
+})
+
+describe('list price follows the season', () => {
+  it("uses today's price table, not the all-year range", () => {
+    expect(listPrice(v('prospect-park-tennis'), new Date('2026-12-05T10:00')).text).toBe('From $44')
+    expect(listPrice(v('prospect-park-tennis'), new Date('2027-07-05T10:00')).text).toBe('From $15')
   })
 })

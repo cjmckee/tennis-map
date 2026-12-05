@@ -81,3 +81,14 @@ describe('labels', () => {
     expect(fmtSlot(q('2026-12-06T11:00', 120))).toBe('Sun Dec 6, 11am–1pm')
   })
 })
+
+describe('Friday pricing', () => {
+  it('prices Friday evenings apart from Mon–Thu at Prospect Park', () => {
+    // Thu Dec 10 vs Fri Dec 11 2026, 7–8pm indoor
+    expect(tablePrice(v('prospect-park-tennis'), q('2026-12-10T19:00'))).toBe(84)
+    expect(tablePrice(v('prospect-park-tennis'), q('2026-12-11T19:00'))).toBe(76)
+  })
+  it('runs late-night bands past midnight every day at Cunningham', () => {
+    expect(tablePrice(v('cunningham'), q('2026-12-12T23:30'))).toBe(30)
+  })
+})
