@@ -298,7 +298,7 @@ export function VenueDetail({
           <section>
             <h3>Season</h3>
             <div className="row-line">
-              <span>Outdoor courts open</span>
+              <span>{v.setting === 'indoor' ? 'Indoor season' : v.setting === 'both' ? 'Open' : 'Outdoor courts open'}</span>
               <strong>{fmtSeason(v.season, now)}</strong>
             </div>
             {v.season.verified === false && <p className="fine">Dates to be confirmed for 2027</p>}
