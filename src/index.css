@@ -1,0 +1,39 @@
+:root {
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #1c1f1a;
+  --court: #2f7d4f;
+  --indoor: #3b5bdb;
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+
+.layout { position: relative; height: 100%; display: flex; flex-direction: column; }
+.bar {
+  display: flex; align-items: baseline; gap: 0.75rem;
+  padding: 0.6rem 1rem; border-bottom: 1px solid #e5e5e0; background: #fff; z-index: 2;
+}
+.bar h1 { font-size: 1.1rem; margin: 0; }
+.sub { color: #6b6f68; font-size: 0.9rem; }
+.map { flex: 1; }
+
+.pin {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  cursor: pointer; padding: 0;
+}
+.pin-outdoor { background: var(--court); }
+.pin-indoor { background: var(--indoor); }
+
+.card {
+  position: absolute; left: 1rem; bottom: 1rem; max-width: 320px; width: calc(100% - 2rem);
+  background: #fff; border-radius: 12px; padding: 1rem 1.1rem;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18); z-index: 3;
+}
+.card h2 { font-size: 1.05rem; margin: 0 0 0.25rem; }
+.card p { margin: 0.35rem 0; }
+.card a { color: var(--court); font-weight: 600; text-decoration: none; }
+.muted { color: #6b6f68; font-size: 0.9rem; }
+.close {
+  position: absolute; top: 0.4rem; right: 0.6rem; border: 0; background: none;
+  font-size: 1.3rem; cursor: pointer; color: #6b6f68;
+}
