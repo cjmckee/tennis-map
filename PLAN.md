@@ -37,13 +37,15 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - $15 per court-hour + permit ($100 adult season, or $15 single-play). Book up to 7 full days ahead; no same-day; 1 reservation/day. Season ~early April to the Sunday before Thanksgiving.
 - Randall's (Sportime) and Queensboro Oval (Sutton East) are concessions with their own off-season indoor operations.
 - Other public operators: Hudson River Park (3 free walk-on), Riverbank State Park (4, reserve by email), Roosevelt Island Octagon (3, reservation only; fee unclear).
+- Private hourly venues (non-member $/court-hr): SPORTIME Randall's $80–122 (Associate signup, login); Roosevelt Island Racquet Club $60–263 (Plan2Play app); Manhattan Plaza Racquet Club $200–300, $50–95 after 10pm (Plan2Play); Vanderbilt at Grand Central $110–447 (credits + Google Form; `/appfinder/` widget may be public); Sutton East (phone; public Google Calendar embed → possible ICS feed); Columbia Milstein $70–160 (Blume, login); Midtown Tennis Club (phone, membership unclear); Hudson River Tennis Club $200–350 (Playbypoint, maybe members-only). Free/cheap public: RIOC Octagon (CivicPermits), Riverbank State Park (email).
+- Public availability without login: NYC Parks grid (incl. Sportime outdoor, id 9); probably Sutton East (calendar feed) and Vanderbilt (widget) — verify in a browser. All others: show expected availability from rate bands + booking link.
 - Best coordinate sources (not reachable from Claude's sandbox): NYC Open Data Athletic Facilities `qnem-b8re`, NYC Parks `bigapps/DPR_Tennis_001.json`. Fetch from a GitHub Action.
 
 ## Milestones
 ### M0 — Research & inventory (in progress)
 - [x] NYC Parks reservation system deep dive → `research/nycparks-reservation-system.md`
 - [x] Public Manhattan courts → `research/manhattan-public-courts.md/.json` (13 locations, ~125–135 courts; coords mostly approximate)
-- [ ] Private/indoor clubs with public hourly booking → `research/manhattan-private-bookable.md`
+- [x] Private/indoor clubs with public hourly booking → `research/manhattan-private-bookable.md` (12 venues; nearly all login-gated)
 - [ ] Decide v1 venue list and data source per venue
 
 ### M1 — Repo, data model & static map
@@ -69,4 +71,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - Conflicting facts to resolve: Sportime court count, Roosevelt Island fee, Washington Market Park courts.
 
 ## Status log
-- **2026-12-04:** Kicked off. Plan + decisions recorded. Court inventory research done. Scaffold built and committed locally. Repo `cjmckee/tennis-map` exists but Claude's GitHub app can't see it yet. NYC Parks research done (5 online sites, scrapeable HTML, datacenter-IP block). Private clubs research still running.
+- **2026-12-04:** Kicked off. Plan + decisions recorded. Court inventory research done. Scaffold built and committed locally. Repo `cjmckee/tennis-map` exists but Claude's GitHub app can't see it yet. NYC Parks research done (5 online sites, scrapeable HTML, datacenter-IP block). Private clubs research done: most venues login-gated; Sutton East calendar + Vanderbilt widget are the live-data candidates for winter.
