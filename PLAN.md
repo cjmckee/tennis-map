@@ -120,6 +120,15 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - Embed test (2026-12-05, Cody's Chrome): `facility-page/embedded/rental/<id>` loads fine in an iframe on another origin and turns into a mobile list of open slots with prices at ~360px. Verified on the live Pages site (cjmckee.github.io/tennis-map); the claude.ai preview blocks embedded frames, so it shows a broken frame there. Shipped as "See open times here" on the 4 CatchCorner venues (Cunningham, Cary Leeds, Stadium, McCarren), loaded only on tap (it brings reCAPTCHA and a chat bubble). Booking stays a new-tab link. `embedUrl` is allow-listed in the data-quality test. Open times now open in a wide modal (Cody: inline was cramped). Sheets render through a portal to <body> so they aren't trapped in the side panel. SPORTIME Randall's added: `embedded/rental/sportime-randalls-island-tennis` (indoor courts; booking still on SPORTIME). Price check: CatchCorner showed SPORTIME Sun 6–8pm $98 and 8–9pm $87 vs $96/$85 on SPORTIME's 2025–26 sheet. Kept the official sheet; recheck SPORTIME's current price list.
 - Borough default changed: all boroughs selected by default (empty set, saved under `tm.boroughs.v2`), map still opens on Manhattan.
 
+## Data gaps (2026-12-05 audit)
+- Filled from official sources: Prospect Park 9 Har-Tru + 2 hard (NYC Parks concession listing, Open Data). Cary Leeds hard courts, lit. SPORTIME 10 Har-Tru. Frederick Johnson 4 hard + 4 Mondo cushioned.
+- Still missing, with why:
+  - NTC indoor court count: third parties say 9 or 12. No official number found.
+  - Cunningham court count: NYC Parks indoor page says 5, CatchCorner lists courts numbered up to 10, Open Data shows 19 courts in total. Unclear how many are under the bubble.
+  - Riverbank and Octagon surface: only third-party guides (hard). Octagon lights conflict between guides.
+  - Prices not published: Sutton East, McCarren, Yorkville (closed until Mar 2027). Need a call or rate sheet.
+  - Amenities for city parks: mostly unknown. Open Data's `field_lighted` misses known lit courts (e.g. Frederick Johnson), so it isn't used to mark courts unlit.
+
 ## Open questions
 - Winter: NYC Parks outdoor season is over until April, so indoor/bubble venues are what's bookable now.
 - Conflicting facts to resolve: Sportime court count, Washington Market Park courts, East River Park has 12 courts (Open Data). Roosevelt Island fee resolved: $25 per court for individuals (RIOC fee schedule).
@@ -143,3 +152,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-05:** Live site checked: CatchCorner embed and weather ("Now 56°F") both work. Fixed season label on indoor venues.
 - **2026-12-05:** Open times in a modal. SPORTIME open times via CatchCorner. SPORTIME prices on CatchCorner $2 above our sheet, to recheck.
 - **2026-12-05:** Open-times modal: 560px between 600 and 1339px wide (CatchCorner's list layout), 1280px on wider screens (its desktop layout needs ~1200px). "Your slot" box shows the open-times button instead of "can't see open times" for embed venues.
+- **2026-12-05:** Data gap audit. Filled surfaces/counts/lights from official sources for 4 venues. Gaps that need a call or have conflicting sources listed under Data gaps.
