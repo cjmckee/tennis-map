@@ -62,6 +62,15 @@ describe('data quality: how to book and what it costs', () => {
   )
 })
 
+describe('data quality: embeds', () => {
+  // Only embed a booking platform's own embeddable page, never a scraped or proxied one
+  const ALLOWED = [/^https:\/\/www\.catchcorner\.com\/facility-page\/embedded\/rental\/[\w-]+$/]
+  each('embeds come from an allow-listed booking platform over https', (v) => {
+    const bad = v.booking.filter((o) => o.embedUrl && !ALLOWED.some((re) => re.test(o.embedUrl!)))
+    return bad.length ? bad.map((o) => o.embedUrl).join(', ') : undefined
+  })
+})
+
 describe('data quality: provenance', () => {
   each('source says when and where it was checked, within 12 months', (v) => {
     const m = v.source.match(/^Checked ([A-Z][a-z]{2}) (\d{4}) · .+/)

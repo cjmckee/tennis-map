@@ -81,12 +81,12 @@ export default function App() {
   // Which boroughs are reasonable for you. Remembered on this device only.
   const [boroughs, setBoroughs] = useState<Set<Borough>>(() => {
     try {
-      const saved = localStorage.getItem('tm.boroughs')
-      // Manhattan by default. An empty saved list means "all boroughs".
-      if (saved === null) return new Set<Borough>(['Manhattan'])
+      // All boroughs by default (an empty set). New key so the old Manhattan default doesn't stick.
+      const saved = localStorage.getItem('tm.boroughs.v2')
+      if (saved === null) return new Set<Borough>()
       return new Set((JSON.parse(saved) as Borough[]).filter((b) => BOROUGHS.includes(b)))
     } catch {
-      return new Set<Borough>(['Manhattan'])
+      return new Set<Borough>()
     }
   })
   const [boroughOpen, setBoroughOpen] = useState<{ left?: number } | null>(null)
@@ -97,7 +97,8 @@ export default function App() {
   }, [])
   useEffect(() => {
     try {
-      localStorage.setItem('tm.boroughs', JSON.stringify([...boroughs]))
+      localStorage.setItem('tm.boroughs.v2', JSON.stringify([...boroughs]))
+      localStorage.removeItem('tm.boroughs')
     } catch {
       /* storage unavailable: keep it in memory */
     }
@@ -288,10 +289,15 @@ export default function App() {
     })
   }, [selected])
 
-  // Frame the chosen boroughs when the borough filter changes
+  // Frame the chosen boroughs when the borough filter changes. On first load with all boroughs,
+  // keep the opening view on Manhattan.
+  const framedOnce = useRef(false)
   useEffect(() => {
     const map = mapRef.current
     if (!map || !mapReady) return
+    const first = !framedOnce.current
+    framedOnce.current = true
+    if (first && !boroughs.size) return
     const pick = venues.filter((v) => !boroughs.size || boroughs.has(v.borough))
     if (!pick.length) return
     const bounds = new maplibregl.LngLatBounds()

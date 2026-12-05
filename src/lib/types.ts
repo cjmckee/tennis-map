@@ -123,6 +123,8 @@ export interface BookingOption {
   /** Button text, e.g. "Reserve on NYC Parks" */
   cta?: string
   url?: string
+  /** The booking platform's own embeddable open-times page (CatchCorner), shown in the card on tap */
+  embedUrl?: string
   phone?: string
   email?: string
   availability: AvailabilitySource

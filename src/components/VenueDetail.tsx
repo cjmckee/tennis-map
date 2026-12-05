@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { fmtWeather, weatherAt, type Forecast } from '../lib/weather'
 import type { BookingOption, RateRule, RateTable, SurfaceType, Venue } from '../lib/types'
 import { AMENITY_LABEL, SURFACE_INFO, lineStyle } from '../lib/info'
@@ -50,6 +51,8 @@ function actionsFor(o: BookingOption): Action[] {
 }
 
 function Option({ o, primary, open }: { o: BookingOption; primary: boolean; open: boolean }) {
+  // Their widget is heavy (CAPTCHA, chat), so it loads only when asked for
+  const [showTimes, setShowTimes] = useState(false)
   const priceUnconfirmed = o.price.kind !== 'unpublished' && o.price.unconfirmed
   const actions = actionsFor(o)
   return (
@@ -86,6 +89,19 @@ function Option({ o, primary, open }: { o: BookingOption; primary: boolean; open
               {a.text}
             </a>
           ))}
+        </div>
+      )}
+      {open && o.embedUrl && (
+        <div className="embed">
+          <button className="btn embed-toggle" aria-expanded={showTimes} onClick={() => setShowTimes((x) => !x)}>
+            {showTimes ? 'Hide open times' : 'See open times here'}
+          </button>
+          {showTimes && (
+            <>
+              <iframe className="embed-frame" src={o.embedUrl} title={`Open times on ${o.service ?? 'the booking site'}`} loading="lazy" referrerPolicy="no-referrer" />
+              <p className="fine">Live from {o.service ?? 'the booking site'}. Book with the button above</p>
+            </>
+          )}
         </div>
       )}
       {o.availability === 'nycparks' && <p className="fine">Live open times coming in the spring</p>}

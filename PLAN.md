@@ -116,7 +116,9 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 
 ## Boroughs and CatchCorner (2026-12-05)
 - Borough filter (Cody's feedback): a multi-select dropdown pill next to "Any time", Manhattan selected by default, "All boroughs" option, remembered on the device, map frames the chosen boroughs. Not separate chips. List rows put the borough tag and surface tags on their own line under the neighborhood.
-- CatchCorner: the embedded facility page loads open times from `POST /api/client/listings/filter/rental/quick-view/20?start=…&end=…` with body `{arenaList:[<arenaId>], listingType:'facility-rentals', sportType:'Tennis', …}`. Arena ids: Cunningham 1253, Stadium 942 (others by seo name). The request carries a rotating anti-bot header (`X-CC-Check`) and the page loads a CAPTCHA, so calling it from our site would mean working around their bot protection. Not doing that. Options instead: link out (current), embed their own facility widget in the card if they allow framing, or ask CatchCorner for access.
+- CatchCorner: the embedded facility page loads open times from `POST /api/client/listings/filter/rental/quick-view/20?start=…&end=…` with body `{arenaList:[<arenaId>], listingType:'facility-rentals', sportType:'Tennis', …}`. Arena ids: Cunningham 1253, Stadium 942 (others by seo name). The request carries a rotating anti-bot header (`X-CC-Check`) and the page loads a CAPTCHA, so calling it from our site would mean working around their bot protection. Not doing that. Options instead: link out, embed their own facility widget, or ask CatchCorner for access.
+- Embed test (2026-12-05, Cody's Chrome): `facility-page/embedded/rental/<id>` loads fine in an iframe on another origin and turns into a mobile list of open slots with prices at ~360px. Shipped as "See open times here" on the 4 CatchCorner venues (Cunningham, Cary Leeds, Stadium, McCarren), loaded only on tap (it brings reCAPTCHA and a chat bubble). Booking stays a new-tab link. `embedUrl` is allow-listed in the data-quality test. SPORTIME Randall's is also on CatchCorner but its embed URL isn't confirmed yet.
+- Borough default changed: all boroughs selected by default (empty set, saved under `tm.boroughs.v2`), map still opens on Manhattan.
 
 ## Open questions
 - Winter: NYC Parks outdoor season is over until April, so indoor/bubble venues are what's bookable now.
@@ -137,3 +139,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-05:** Data standard (DATA.md + data-quality test). 7 outer-borough indoor venues, 3 last pins verified (Octagon, Hudson River Park, Sutton East). Weather flags via Open-Meteo. 24 venues, 53 tests.
 - **2026-12-05:** Borough tags and filter. CatchCorner API is bot-protected, so no direct reads (see section).
 - **2026-12-05:** Borough filter is now a dropdown (Manhattan default). Borough + surface tags on their own row line. Fixed list rows overflowing sideways.
+- **2026-12-05:** All boroughs by default (map opens on Manhattan). CatchCorner open-times widget embedded on tap for 4 venues.
