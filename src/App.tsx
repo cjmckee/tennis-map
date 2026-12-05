@@ -63,6 +63,7 @@ function spreadOffsets(list: Venue[]): Map<string, [number, number]> {
 export default function App() {
   const mapEl = useRef<HTMLDivElement>(null)
   const panelEl = useRef<HTMLElement>(null)
+  const touchY = useRef<number | null>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const markers = useRef(new Map<string, maplibregl.Marker>())
   const [selected, setSelected] = useState<Venue | null>(null)
@@ -288,12 +289,25 @@ export default function App() {
             />
           ) : (
             <>
-              <div className="handle">
-                <button className="grip-btn" onClick={() => setSheetOpen((o) => !o)} aria-expanded={sheetOpen} aria-label={sheetOpen ? 'Show map' : 'Show list'}>
+              <div
+                className="handle"
+                onClick={(e) => {
+                  // the whole strip toggles the drawer, except the sort control
+                  if (!(e.target as HTMLElement).closest('.sort')) setSheetOpen((o) => !o)
+                }}
+                onTouchStart={(e) => (touchY.current = e.touches[0].clientY)}
+                onTouchEnd={(e) => {
+                  const dy = e.changedTouches[0].clientY - (touchY.current ?? e.changedTouches[0].clientY)
+                  touchY.current = null
+                  if (dy < -30) setSheetOpen(true)
+                  if (dy > 30) setSheetOpen(false)
+                }}
+              >
+                <button className="grip-btn" aria-expanded={sheetOpen} aria-label={sheetOpen ? 'Show map' : 'Show list'}>
                   <span className="grip" />
                 </button>
                 <div className="list-head">
-                  <button className="list-title" onClick={() => setSheetOpen(true)}>
+                  <button className="list-title" aria-expanded={sheetOpen}>
                     <strong>{slot ? fmtSlotSafe(slot) : visible.length === venues.length ? `${venues.length} venues` : `${visible.length} of ${venues.length} venues`}</strong>
                     {slot && (
                       <span className="muted">
