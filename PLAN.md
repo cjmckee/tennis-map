@@ -142,4 +142,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-05:** All boroughs by default (map opens on Manhattan). CatchCorner open-times widget embedded on tap for 4 venues.
 - **2026-12-05:** Live site checked: CatchCorner embed and weather ("Now 56°F") both work. Fixed season label on indoor venues.
 - **2026-12-05:** Open times in a modal. SPORTIME open times via CatchCorner. SPORTIME prices on CatchCorner $2 above our sheet, to recheck.
-- **2026-12-05:** Open-times modal: 560px between 600 and 1099px wide (CatchCorner's list layout), full 1040px on wide screens. "Your slot" box shows the open-times button instead of "can't see open times" for embed venues.
+- **2026-12-05:** Open-times modal: 560px between 600 and 1339px wide (CatchCorner's list layout), 1280px on wider screens (its desktop layout needs ~1200px). "Your slot" box shows the open-times button instead of "can't see open times" for embed venues.
