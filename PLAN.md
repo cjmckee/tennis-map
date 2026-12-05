@@ -1,0 +1,72 @@
+# tennismap — Plan & Milestones
+
+_Living doc. Update the Status Log at the end of every session._
+
+## Goal
+Interactive map of NYC showing every publicly bookable tennis court. Users search by day + time + area and see available (or likely-available) slots with approximate cost and a direct booking link.
+
+**Scope v1:** Manhattan only (incl. Randall's Island & Roosevelt Island, which are in the borough).
+
+## Decisions (2026-12-04)
+- **Venues v1:** NYC Parks reservation sites + private/indoor clubs with non-member hourly rates. Walk-on courts optional context pins.
+- **Audience:** personal / friends. Keep scraping polite and low-volume.
+- **Repo:** `cjmckee/tennis-map`. Research markdown committed under `research/`.
+- **Deploy:** GitHub Pages (static), like Cody's other projects.
+
+## Architecture (static site + scheduled scraping)
+GitHub Pages serves only static files, and the browser can't call booking sites directly (CORS), so scraping runs in GitHub Actions and publishes JSON the front end reads.
+- **Front end:** TypeScript, Vite + React + MapLibre GL (OpenFreeMap tiles, no API key). Deployed to Pages via Actions.
+- **Data:** `data/venues.json` (hand-curated + generated), `data/availability/latest.json` (all slots, next 7 days), `data/history/YYYY-MM-DD.jsonl` (snapshots for anticipated availability).
+- **Scraper:** Node/TS adapters per source, run by a scheduled Action (every ~30 min; GitHub cron is best-effort and can lag). Writes JSON to a `data` branch; the site fetches it at runtime.
+- **Scraper host (open):** NYC Parks blocks datacenter IPs. Options: (a) self-hosted Actions runner or cron on a home machine pushing to the `data` branch, (b) residential proxy from Actions, (c) try Actions with browser-like headers first and fall back. Private-club platforms may not have this problem.
+- **Limits to watch:** Actions cron delays; scheduled workflows pause after 60 days of repo inactivity; no login-gated sources for v1.
+- **Escape hatch:** if freshness outgrows Actions, move the scraper to a Cloudflare Worker cron writing to R2/KV; front end stays on Pages.
+
+## Definitions
+- **Publicly bookable:** anyone can reserve a court by the hour without a full club membership.
+- **Walk-on courts:** public courts with no reservations; context only.
+- **Real availability:** scraped from the booking site.
+- **Anticipated availability:** predicted from snapshot history when live data isn't accessible or the slot is beyond the booking window.
+
+## Known facts (as of 2026-12-04)
+- NYC Parks online reservation sites in Manhattan (5; East River Park is walk-on only since its 2025 reopening): Central Park (id 12, 6 online courts), Riverside 119th (id 2, courts 9–10), Riverside Clay 96th (id 3, courts 9–10), Sportime Randall's Island (id 9, 4 courts), Sutton East Queensboro Oval (id 13, 2 courts). IDs 12/13 unconfirmed.
+- Availability: `nycgovparks.org/tennisreservation/availability/{id}`, public, no login, server-rendered HTML, all bookable days on one page. Day = `div.tab-pane#YYYY-MM-DD` > `table.table-bordered`; `thead th` = "Court N"; rows hourly 6am–10pm; `td.status1` not available, `td.status2` open (link `/tennisreservation/reserve/<slotId>`), `td.status3` booked. New days open at midnight (Central Park 7am).
+- **Bot filter:** AWS WAF blocks cloud/datacenter IPs (~2KB HTTP 202 challenge). GitHub Actions runners likely blocked. Scraper must detect challenge pages so a block isn't read as "no availability".
+- robots.txt allows `/tennisreservation`. Reuse/inspiration: legrimo/TennReserve (TS + Cheerio, HTML fixtures), alec-hue/nyc-tennis-courts, ek30gold/nyc-tennis-court-times.
+- Online season 2025: most sites late Apr/May to mid-Sep; Central Park Apr 1 to Nov 24. Off-season now — winter play is only indoor/private (Sportime indoor, Sutton East bubble).
+- $15 per court-hour + permit ($100 adult season, or $15 single-play). Book up to 7 full days ahead; no same-day; 1 reservation/day. Season ~early April to the Sunday before Thanksgiving.
+- Randall's (Sportime) and Queensboro Oval (Sutton East) are concessions with their own off-season indoor operations.
+- Other public operators: Hudson River Park (3 free walk-on), Riverbank State Park (4, reserve by email), Roosevelt Island Octagon (3, reservation only; fee unclear).
+- Best coordinate sources (not reachable from Claude's sandbox): NYC Open Data Athletic Facilities `qnem-b8re`, NYC Parks `bigapps/DPR_Tennis_001.json`. Fetch from a GitHub Action.
+
+## Milestones
+### M0 — Research & inventory (in progress)
+- [x] NYC Parks reservation system deep dive → `research/nycparks-reservation-system.md`
+- [x] Public Manhattan courts → `research/manhattan-public-courts.md/.json` (13 locations, ~125–135 courts; coords mostly approximate)
+- [ ] Private/indoor clubs with public hourly booking → `research/manhattan-private-bookable.md`
+- [ ] Decide v1 venue list and data source per venue
+
+### M1 — Repo, data model & static map
+- [x] Vite + React + MapLibre scaffold, Pages deploy workflow, venue/slot types, 6 seed pins.
+- [ ] Push to GitHub; enable Pages (Settings → Pages → Source: GitHub Actions).
+- [ ] Replace approximate coordinates with dataset values; add all researched venues; filters (indoor/outdoor, price, reservable vs walk-on).
+
+### M2 — Availability ingestion
+- Scraper adapters (start with NYC Parks) → `Slot { venueId, court?, start, end, status, price, bookingUrl, fetchedAt }`.
+- Scheduled Action every ~30 min; write latest + history JSON to `data` branch.
+
+### M3 — Search UX
+- Query by date, time window, area, max price. Results list + pins colored by availability; deep links to book.
+
+### M4 — Anticipated availability
+- Open-probability by venue × weekday × hour from history; show beyond 7 days and for sources without live data.
+
+### M5 — Expand
+- Other boroughs (Alley Pond, Cunningham, McCarren, Mill Pond), more clubs, alerts.
+
+## Open questions
+- Winter: NYC Parks outdoor season is over until April, so indoor/bubble venues are what's bookable now.
+- Conflicting facts to resolve: Sportime court count, Roosevelt Island fee, Washington Market Park courts.
+
+## Status log
+- **2026-12-04:** Kicked off. Plan + decisions recorded. Court inventory research done. Scaffold built and committed locally. Repo `cjmckee/tennis-map` exists but Claude's GitHub app can't see it yet. NYC Parks research done (5 online sites, scrapeable HTML, datacenter-IP block). Private clubs research still running.

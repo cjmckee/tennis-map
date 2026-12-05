@@ -3,6 +3,7 @@ import type { Venue } from '../lib/types'
 // Seed list: NYC Parks online-reservation sites in Manhattan.
 // Coordinates are approximate until the research inventory is merged in.
 const PARKS_BOOKING = 'https://www.nycgovparks.org/tennisreservation'
+// Per-site availability: https://www.nycgovparks.org/tennisreservation/availability/{id}
 const PARKS_PRICE = '$15/hr + permit'
 
 export const venues: Venue[] = [
@@ -22,20 +23,21 @@ export const venues: Venue[] = [
   },
   {
     id: 'nycparks-east-river-park',
-    name: 'East River Park',
+    name: 'East River Park (Brian Watkins)',
     operator: 'NYC Parks',
     borough: 'Manhattan',
     lat: 40.7155,
     lng: -73.977,
     approxLocation: true,
+    courts: 12,
     indoor: false,
-    priceNote: PARKS_PRICE,
-    bookingUrl: PARKS_BOOKING,
-    source: 'nycparks',
+    priceNote: 'Permit required, walk-on only',
+    source: 'none',
+    notes: 'Reopened 2025; not on the online reservation system.',
   },
   {
     id: 'nycparks-queensboro-oval',
-    name: 'Queensboro Oval',
+    name: 'Sutton East at Queensboro Oval',
     operator: 'NYC Parks',
     borough: 'Manhattan',
     lat: 40.7578,
@@ -48,7 +50,7 @@ export const venues: Venue[] = [
   },
   {
     id: 'nycparks-randalls-island',
-    name: "Randall's Island Park",
+    name: "Sportime at Randall's Island",
     operator: 'NYC Parks',
     borough: 'Manhattan',
     lat: 40.7935,
@@ -61,7 +63,7 @@ export const venues: Venue[] = [
   },
   {
     id: 'nycparks-riverside-96',
-    name: 'Riverside Park (96th St)',
+    name: 'Riverside Clay Tennis (96th St)',
     operator: 'NYC Parks',
     borough: 'Manhattan',
     lat: 40.7963,
