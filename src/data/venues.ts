@@ -151,7 +151,7 @@ export const venues: Venue[] = [
     season: PARKS_SEASON,
     offSeason: PARKS_OFF,
     website: 'https://www.nycgovparks.org/parks/riverside-park/facilities/tennis',
-    booking: [parksReserve(2, ['Courts 9 and 10 only']), parksWalkOn()],
+    booking: [parksReserve(2, ['Courts 9 and 10 only']), parksWalkOn(), winterWalkOn(['When the gate is open'])],
     source: 'Checked Dec 2026 · NYC Parks',
   },
   {
