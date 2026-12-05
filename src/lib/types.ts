@@ -28,19 +28,78 @@ export interface BookingOption {
   notes?: string
 }
 
+export type SurfaceType = 'red-clay' | 'har-tru' | 'hard' | 'cushioned-hard' | 'short-court'
+
+export interface Surface {
+  type: SurfaceType
+  count?: number
+  indoor?: boolean
+}
+
+/** Only list amenities a source confirms; absence means unknown, not "no". */
+export type Amenity =
+  | 'lights'
+  | 'ballMachine'
+  | 'lessons'
+  | 'clinics'
+  | 'juniors'
+  | 'lockers'
+  | 'proShop'
+  | 'pickleball'
+  | 'lateNight'
+  | 'noMembership'
+
+export interface TransitStop {
+  station: string
+  /** MTA route letters/numbers, or bus routes like "M35" */
+  lines: string[]
+  /** estimated walk in minutes */
+  walkMin?: number
+}
+
+export type DayType = 'weekday' | 'weekend' | 'daily'
+
+export interface RateRule {
+  days: DayType
+  /** "HH:MM" 24h; end may be "24:00" or later ("26:00" = 2am) */
+  start: string
+  end: string
+  price: number
+}
+
+/** One published price matrix (e.g. "Fall/winter, non-member") */
+export interface RateTable {
+  label: string
+  /** "MM-DD" season bounds, inclusive; omit for year-round */
+  from?: string
+  to?: string
+  rules: RateRule[]
+  source: string
+  asOf: string
+}
+
 export interface Venue {
   id: string
   name: string
+  /** short name for pins and tight spaces */
+  short: string
+  icon: string
+  color: string
   operator: string
   kind: VenueKind
   address: string
+  neighborhood: string
   lat: number
   lng: number
   /** false when the pin is an approximate placement */
   coordsVerified: boolean
   courts?: number
   setting: Setting
-  surface?: string
+  surfaces?: Surface[]
+  amenities?: Amenity[]
+  transit?: TransitStop[]
+  rates?: RateTable[]
+  hours?: string
   /** open year-round, seasonal (outdoor Apr–Nov), or temporarily closed */
   status: 'open' | 'seasonal' | 'closed'
   statusNote?: string

@@ -2,61 +2,54 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { venues, isBookable, minPrice } from './data/venues'
-import type { BookingOption, Venue } from './lib/types'
+import type { Venue } from './lib/types'
 import { basemapStyle } from './lib/basemap'
+import { pinElement } from './components/VenueIcon'
+import { VenueDetail } from './components/VenueDetail'
+import { VenueList } from './components/VenueList'
 
-
-type Filter = 'bookable' | 'indoor' | 'public' | 'private' | 'openNow'
+type Filter = 'bookable' | 'openNow' | 'indoor' | 'clay' | 'public' | 'private'
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'bookable', label: 'Bookable' },
-  { id: 'openNow', label: 'Open this season' },
+  { id: 'openNow', label: 'Open now' },
   { id: 'indoor', label: 'Indoor' },
+  { id: 'clay', label: 'Clay' },
   { id: 'public', label: 'Public' },
   { id: 'private', label: 'Clubs' },
 ]
 
-function matches(v: Venue, active: Set<Filter>): boolean {
+function matches(v: Venue, active: Set<Filter>, q: string): boolean {
   if (active.has('bookable') && !isBookable(v)) return false
   if (active.has('indoor') && v.setting === 'outdoor') return false
   if (active.has('openNow') && v.status !== 'open') return false
-  if (active.has('public') && !active.has('private') && v.kind !== 'public') return false
-  if (active.has('private') && !active.has('public') && v.kind !== 'private') return false
+  if (active.has('clay') && !v.surfaces?.some((s) => s.type === 'red-clay' || s.type === 'har-tru')) return false
+  if (active.has('public') !== active.has('private')) {
+    if (active.has('public') && v.kind !== 'public') return false
+    if (active.has('private') && v.kind !== 'private') return false
+  }
+  if (q) {
+    const hay = `${v.name} ${v.short} ${v.neighborhood} ${v.operator}`.toLowerCase()
+    if (!hay.includes(q.toLowerCase())) return false
+  }
   return true
 }
 
-function pinClass(v: Venue): string {
-  if (v.status === 'closed') return 'pin pin-closed'
-  if (!isBookable(v)) return 'pin pin-walkon'
-  return v.kind === 'public' ? 'pin pin-public' : 'pin pin-private'
-}
-
-function priceLabel(b: BookingOption): string | undefined {
-  if (b.priceMin === undefined) return undefined
-  if (b.priceMax === 0) return 'Free'
-  if (b.priceMin === b.priceMax) return `$${b.priceMin}/hr`
-  return `$${b.priceMin}–${b.priceMax}/hr`
-}
-
-const METHOD_LABEL: Record<BookingOption['method'], string> = {
-  online: 'Book online',
-  app: 'Book in app',
-  phone: 'Call',
-  email: 'Email',
-  form: 'Request online',
-  'walk-on': 'Walk-on',
-}
+const byPrice = (a: Venue, b: Venue) => (minPrice(a) ?? 999) - (minPrice(b) ?? 999)
 
 export default function App() {
   const mapEl = useRef<HTMLDivElement>(null)
+  const panelEl = useRef<HTMLElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const markers = useRef(new Map<string, maplibregl.Marker>())
   const [selected, setSelected] = useState<Venue | null>(null)
   const [active, setActive] = useState<Set<Filter>>(new Set(['bookable']))
-  const [showList, setShowList] = useState(false)
+  const [query, setQuery] = useState('')
+  const [sheetOpen, setSheetOpen] = useState(false)
   const [mapReady, setMapReady] = useState(false)
+  const now = useMemo(() => new Date(), [])
 
-  const visible = useMemo(() => venues.filter((v) => matches(v, active)), [active])
+  const visible = useMemo(() => venues.filter((v) => matches(v, active, query)).sort(byPrice), [active, query])
 
   useEffect(() => {
     const el = mapEl.current
@@ -67,18 +60,12 @@ export default function App() {
       if (cancelled) return
       const bounds = new maplibregl.LngLatBounds()
       for (const v of venues) bounds.extend([v.lng, v.lat])
-      map = new maplibregl.Map({ container: el, style, bounds, fitBoundsOptions: { padding: 40 } })
+      map = new maplibregl.Map({ container: el, style, bounds, fitBoundsOptions: { padding: 48 }, attributionControl: { compact: true } })
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+      map.on('click', () => setSelected(null))
       mapRef.current = map
       for (const v of venues) {
-        const pin = document.createElement('button')
-        pin.className = pinClass(v)
-        pin.title = v.name
-        pin.setAttribute('aria-label', v.name)
-        pin.onclick = (e) => {
-          e.stopPropagation()
-          setSelected(v)
-        }
+        const pin = pinElement(v, () => setSelected(v))
         markers.current.set(v.id, new maplibregl.Marker({ element: pin }).setLngLat([v.lng, v.lat]).addTo(map))
       }
       setMapReady(true)
@@ -90,10 +77,35 @@ export default function App() {
     }
   }, [])
 
+  // Show/hide pins for the current filters; mark the selected pin
   useEffect(() => {
     const ids = new Set(visible.map((v) => v.id))
-    for (const [id, m] of markers.current) m.getElement().style.display = ids.has(id) ? '' : 'none'
-  }, [visible, mapReady])
+    for (const [id, m] of markers.current) {
+      const pin = m.getElement()
+      pin.style.display = ids.has(id) || selected?.id === id ? '' : 'none'
+      pin.classList.toggle('sel', selected?.id === id)
+      pin.style.zIndex = selected?.id === id ? '5' : ''
+    }
+  }, [visible, selected, mapReady])
+
+  // Start each venue (or the list) at the top of the panel
+  useEffect(() => {
+    if (panelEl.current) panelEl.current.scrollTop = 0
+  }, [selected])
+
+  // Center the selected venue in the part of the map the panel doesn't cover
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !selected) return
+    const wide = window.matchMedia('(min-width: 900px)').matches
+    const h = map.getContainer().clientHeight
+    map.easeTo({
+      center: [selected.lng, selected.lat],
+      zoom: Math.max(map.getZoom(), 13),
+      padding: wide ? 0 : { top: 0, left: 0, right: 0, bottom: h * 0.55 },
+      duration: 600,
+    })
+  }, [selected])
 
   const toggle = (f: Filter) =>
     setActive((prev) => {
@@ -103,112 +115,72 @@ export default function App() {
       return next
     })
 
-  const focus = (v: Venue) => {
-    setSelected(v)
-    setShowList(false)
-    mapRef.current?.flyTo({ center: [v.lng, v.lat], zoom: 14 })
-  }
+  const mode = selected ? 'detail' : sheetOpen ? 'list' : 'peek'
 
   return (
-    <div className="layout">
+    <div className="app">
       <header className="bar">
-        <div className="title">
-          <h1>tennis-map</h1>
-          <span className="sub">
-            {visible.length} Manhattan venues
+        <div className="brand">
+          <span className="logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8" />
+            </svg>
           </span>
+          <h1>tennis-map</h1>
+          <span className="sub">Manhattan</span>
         </div>
-        <div className="chips">
+        <div className="chips" role="group" aria-label="Filters">
           {FILTERS.map((f) => (
-            <button key={f.id} className={`chip ${active.has(f.id) ? 'on' : ''}`} onClick={() => toggle(f.id)}>
+            <button key={f.id} className={`chip${active.has(f.id) ? ' on' : ''}`} aria-pressed={active.has(f.id)} onClick={() => toggle(f.id)}>
               {f.label}
             </button>
           ))}
-          <button className="chip list-toggle" onClick={() => setShowList((s) => !s)}>
-            {showList ? 'Map' : 'List'}
-          </button>
         </div>
       </header>
 
-      <div ref={mapEl} className="map" />
-
-      <div className="legend">
-        <span><i className="dot pin-public" />Public, bookable</span>
-        <span><i className="dot pin-private" />Club, hourly</span>
-        <span><i className="dot pin-walkon" />Walk-on</span>
-      </div>
-
-      {showList && (
-        <section className="list">
-          {[...visible]
-            .sort((a, b) => (minPrice(a) ?? 999) - (minPrice(b) ?? 999))
-            .map((v) => (
-              <button key={v.id} className="row" onClick={() => focus(v)}>
-                <i className={`dot ${pinClass(v).replace('pin ', '')}`} />
-                <span className="row-main">
-                  <strong>{v.name}</strong>
-                  <span className="muted">
-                    {v.setting === 'both' ? 'Indoor + outdoor' : v.setting === 'indoor' ? 'Indoor' : 'Outdoor'}
-                    {v.courts ? ` · ${v.courts} courts` : ''}
-                    {v.status !== 'open' && v.statusNote ? ` · ${v.statusNote}` : ''}
-                  </span>
+      <main className="shell">
+        <aside ref={panelEl} className={`panel ${mode}`}>
+          {mode === 'detail' && selected ? (
+            <VenueDetail venue={selected} now={now} onClose={() => setSelected(null)} />
+          ) : (
+            <>
+              <button className="handle" onClick={() => setSheetOpen((o) => !o)} aria-expanded={sheetOpen}>
+                <span className="grip" />
+                <span>
+                  <strong>{visible.length} venues</strong> <span className="muted">· cheapest first</span>
                 </span>
-                <span className="row-price">{minPrice(v) === 0 ? 'Free' : minPrice(v) !== undefined ? `from $${minPrice(v)}` : ''}</span>
               </button>
-            ))}
-        </section>
-      )}
-
-      {selected && !showList && (
-        <aside className="card">
-          <button className="close" onClick={() => setSelected(null)} aria-label="Close">
-            ×
-          </button>
-          <h2>{selected.name}</h2>
-          <p className="muted">
-            {selected.operator} · {selected.address}
-          </p>
-          <p className="muted">
-            {[
-              selected.setting === 'both' ? 'Indoor + outdoor' : selected.setting === 'indoor' ? 'Indoor' : 'Outdoor',
-              selected.courts && `${selected.courts} courts`,
-              selected.surface,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-          {selected.statusNote && <p className={`status status-${selected.status}`}>{selected.statusNote}</p>}
-
-          <ul className="options">
-            {selected.booking.map((b, i) => (
-              <li key={i}>
-                <div className="opt-head">
-                  <strong>{b.label}</strong>
-                  {priceLabel(b) && <span className="price">{priceLabel(b)}</span>}
-                </div>
-                {b.priceNote && <p className="muted">{b.priceNote}</p>}
-                {(b.window || b.season) && <p className="muted">{[b.window, b.season].filter(Boolean).join(' · ')}</p>}
-                {b.notes && <p className="muted">{b.notes}</p>}
-                <div className="actions">
-                  {b.url && (
-                    <a href={b.url} target="_blank" rel="noreferrer">
-                      {METHOD_LABEL[b.method]} →
-                    </a>
-                  )}
-                  {b.phone && <a href={`tel:${b.phone.replace(/\D/g, '').slice(0, 10)}`}>{b.phone}</a>}
-                  {b.availability === 'nycparks' && <span className="tag">Live availability soon</span>}
-                </div>
-              </li>
-            ))}
-          </ul>
-          {selected.website && (
-            <a className="site" href={selected.website} target="_blank" rel="noreferrer">
-              Venue website
-            </a>
+              <div className="search">
+                <input
+                  type="search"
+                  placeholder="Search venues or neighborhoods"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onFocus={() => setSheetOpen(true)}
+                  aria-label="Search venues"
+                />
+              </div>
+              <VenueList venues={visible} onPick={setSelected} />
+            </>
           )}
-          {!selected.coordsVerified && <p className="fine">Pin location is approximate.</p>}
         </aside>
-      )}
+        <div ref={mapEl} className="map" />
+        <div className="legend" aria-hidden="true">
+          <span>
+            <i className="lg round" />
+            Public
+          </span>
+          <span>
+            <i className="lg square" />
+            Club
+          </span>
+          <span>
+            <i className="lg faded" />
+            Walk-on only
+          </span>
+        </div>
+      </main>
     </div>
   )
 }

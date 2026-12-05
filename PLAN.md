@@ -13,6 +13,14 @@ Interactive map of NYC showing every publicly bookable tennis court. Users searc
 - **Repo:** `cjmckee/tennis-map`. Research markdown committed under `research/`.
 - **Deploy:** GitHub Pages (static), like Cody's other projects.
 
+## Product decisions (2026-12-04, evening)
+- **Focus order:** venue details first (surfaces, features, transit, structured prices), then "when and how much" search, then expected availability, then ratings/comments.
+- **Layout:** works on desktop and mobile. Desktop: left side panel (list or venue details) plus map. Mobile: map with a bottom sheet. Filters as chips in the header.
+- **Pins:** each venue has its own color and line-drawn icon (not logos). Round = public, rounded square = club, faded = walk-on only or closed.
+- **Prices:** structured rate tables (`RateTable` → `RateRule` by weekday/weekend/daily and time band), best effort from each club's published price grid. The rate for the current hour is highlighted.
+- **Ratings/comments (proposed, not built):** no login. Cloudflare Worker + D1 + Turnstile. Store venue, aspect ratings, optional comment, optional typed display name, random device ID (so people can edit/delete their own posts). Never store emails, passwords or raw IPs; rate limiting uses a scrambled IP that is re-scrambled daily. Moderation: report button + manual delete. Fallback if abused: shared friend code to post.
+- **Expected availability:** build from alec-hue/nyc-tennis-courts history (1,204 copies, Jun 21 – Nov 11 2026; Central Park, Riverside 96/119 all season; SPORTIME 9 and Sutton East 13 until early Sept). Credit them.
+
 ## Architecture (static site + scheduled scraping)
 GitHub Pages serves only static files, and the browser can't call booking sites directly (CORS), so scraping runs in GitHub Actions and publishes JSON the front end reads.
 - **Front end:** TypeScript, Vite + React + MapLibre GL (OpenFreeMap tiles, no API key). Deployed to Pages via Actions.
@@ -80,3 +88,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-04:** Kicked off. Plan + decisions recorded. Court inventory research done. Scaffold built and committed locally. Repo `cjmckee/tennis-map` exists but Claude's GitHub app can't see it yet. NYC Parks research done (5 online sites, scrapeable HTML, datacenter-IP block). Private clubs research done: most venues login-gated; Sutton East calendar + Vanderbilt widget are the live-data candidates for winter.
 - **2026-12-04 (later):** Repo pushed to `cjmckee/tennis-map`. Full venue list compiled and on the map. Waiting on Pages to be enabled.
 - **2026-12-04 (later):** Preview artifact published; map fits all venues; artifact build mode added. Browser checks of Sutton East / Vanderbilt / RIOC still pending (no browser reachable; WebFetch can't run their JS).
+- **2026-12-04 (evening):** Venue details built: per-venue icons/colors, surfaces with explainers, features, subway lines with walk estimates, structured price tables (SPORTIME, RI Racquet Club, Manhattan Plaza, Vanderbilt, Columbia), desktop side panel + mobile bottom sheet, search box, Clay filter. Preview artifact republished. Repo made public by Cody.
