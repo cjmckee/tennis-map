@@ -114,6 +114,10 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - Model: `borough` on every venue, `monThu` and `fri` day types (Prospect prices Friday nights differently), list price uses today's price table.
 - Weather: Open-Meteo hourly forecast for one midtown point, fetched in the browser once per hour (no key, no backend). Outdoor venues only: snow on the ground, snow or rain likely, below freezing, cold, windy. Logic in `src/lib/weather.ts` with tests. May not load inside the claude.ai preview if outside requests are blocked there.
 
+## Boroughs and CatchCorner (2026-12-05)
+- Borough is a tag on every card and list row, and the first filter group (OR between boroughs, remembered on the device, map frames the chosen boroughs).
+- CatchCorner: the embedded facility page loads open times from `POST /api/client/listings/filter/rental/quick-view/20?start=…&end=…` with body `{arenaList:[<arenaId>], listingType:'facility-rentals', sportType:'Tennis', …}`. Arena ids: Cunningham 1253, Stadium 942 (others by seo name). The request carries a rotating anti-bot header (`X-CC-Check`) and the page loads a CAPTCHA, so calling it from our site would mean working around their bot protection. Not doing that. Options instead: link out (current), embed their own facility widget in the card if they allow framing, or ask CatchCorner for access.
+
 ## Open questions
 - Winter: NYC Parks outdoor season is over until April, so indoor/bubble venues are what's bookable now.
 - Conflicting facts to resolve: Sportime court count, Washington Market Park courts, East River Park has 12 courts (Open Data). Roosevelt Island fee resolved: $25 per court for individuals (RIOC fee schedule).
@@ -131,3 +135,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-05:** Winter walk-on for Central Park (hard courts), Riverside 119, East River, Fort Washington. 28 tests.
 - **2026-12-05:** Cody's corrections: Riverside 96 closed in winter (119 open), Frederick Johnson open, Inwood Hill closed until 2028.
 - **2026-12-05:** Data standard (DATA.md + data-quality test). 7 outer-borough indoor venues, 3 last pins verified (Octagon, Hudson River Park, Sutton East). Weather flags via Open-Meteo. 24 venues, 53 tests.
+- **2026-12-05:** Borough tags and filter. CatchCorner API is bot-protected, so no direct reads (see section).
