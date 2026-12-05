@@ -235,12 +235,46 @@ export const venues: Venue[] = [
     hours: '6am–11pm',
     openHours: daily('06:00', '23:00'),
     website: 'https://suttoneasttennis.com/courttime',
+    // Rate sheet posted at the club (photo shared by Cody, Dec 2026). Mon–Thu 6–10pm lists
+    // doubles and singles courts separately; the table holds doubles, singles is in the rules.
+    rates: [
+      {
+        label: 'Bubble season',
+        season: { from: '09-11', to: '06-15' },
+        rules: [
+          r('monThu', '06:00', '09:00', 129),
+          r('monThu', '09:00', '13:00', 141),
+          r('monThu', '13:00', '18:00', 145),
+          r('monThu', '18:00', '21:00', 210),
+          r('monThu', '21:00', '22:00', 157),
+          r('monThu', '22:00', '23:00', 75),
+          r('fri', '06:00', '13:00', 129),
+          r('fri', '13:00', '16:00', 141),
+          r('fri', '16:00', '18:00', 145),
+          r('fri', '18:00', '20:00', 150),
+          r('fri', '20:00', '22:00', 96),
+          r('fri', '22:00', '23:00', 75),
+          r('weekend', '06:00', '09:00', 129),
+          r('weekend', '09:00', '14:00', 178),
+          r('weekend', '14:00', '17:00', 167),
+          r('weekend', '17:00', '19:00', 129),
+          r('weekend', '19:00', '21:00', 96),
+          r('weekend', '21:00', '23:00', 75),
+        ],
+      },
+    ],
     booking: [
       {
         verb: 'Call',
         service: 'Sutton East',
-        price: { kind: 'unpublished' },
-        rules: ['Ask for the rate sheet', 'Open times are on their website calendar'],
+        price: { kind: 'hourly', min: 75, max: 210 },
+        rules: [
+          'Book by phone, up to 7 days ahead',
+          'Cancel 48 hours ahead',
+          'Mon–Thu evenings a singles court is cheaper: $162 (6–9pm), $134 (9–10pm)',
+          'Open times are on their website calendar',
+        ],
+        window: { daysAhead: 7 },
         cta: 'Call',
         phone: '(212) 751-3452',
         url: 'https://suttoneasttennis.com/court-time-availability/',
@@ -248,7 +282,7 @@ export const venues: Venue[] = [
       },
       parksReserve(13, ['Summer only, when the bubble comes down'], { from: '06-16', to: '09-10', verified: true }),
     ],
-    source: 'Checked Dec 2026 · Sutton East',
+    source: 'Checked Dec 2026 · Sutton East rate sheet',
   },
 
   // ───────────── NYC Parks: walk-on only ─────────────
@@ -412,6 +446,8 @@ export const venues: Venue[] = [
     coordsVerified: true,
     courts: 4,
     setting: 'outdoor',
+    // Surface: third-party guides only, confirmed by Cody Dec 2026
+    surfaces: [{ type: 'hard', count: 4 }],
     amenities: ['lights'],
     transit: [{ station: '145 St', lines: ['1'], walkMin: 6 }],
     hours: '7am–10pm',
@@ -450,6 +486,8 @@ export const venues: Venue[] = [
     coordsVerified: true,
     courts: 6,
     setting: 'outdoor',
+    // Surface: third-party guides only, confirmed by Cody Dec 2026
+    surfaces: [{ type: 'hard', count: 6 }],
     transit: [{ station: 'Roosevelt Island', lines: ['F'], walkMin: 12 }],
     hours: '7am–10pm',
     openHours: daily('07:00', '22:00'),
@@ -783,8 +821,10 @@ export const venues: Venue[] = [
     lat: 40.75,
     lng: -73.847,
     coordsVerified: true,
+    // 12 indoor (bookable here) and 34 outdoor; counts confirmed by Cody Dec 2026
+    courts: 12,
     setting: 'indoor',
-    surfaces: [{ type: 'hard', indoor: true }],
+    surfaces: [{ type: 'hard', count: 12, indoor: true }],
     amenities: ['ballMachine'],
     transit: [{ station: 'Mets–Willets Point', lines: ['7'], walkMin: 9 }],
     hours: '7am–11pm',
@@ -833,8 +873,10 @@ export const venues: Venue[] = [
     lat: 40.72981,
     lng: -73.77276,
     coordsVerified: true,
+    // 10 courts under the bubble, confirmed by Cody Dec 2026
+    courts: 10,
     setting: 'indoor',
-    surfaces: [{ type: 'hard', indoor: true }],
+    surfaces: [{ type: 'hard', count: 10, indoor: true }],
     amenities: ['lateNight', 'lessons', 'clinics', 'juniors'],
     transit: [{ station: 'Kew Gardens–Union Tpke, then the Q46 bus', lines: ['E', 'F', 'Q46'] }],
     hours: '6am–1am',
@@ -1155,13 +1197,28 @@ export const venues: Venue[] = [
     ],
     hours: '6am–midnight',
     openHours: daily('06:00', '24:00'),
-    website: 'https://www.nycgovparks.org/parks/mccarren-park/facilities/tennis',
+    website: 'https://www.mccarrentennisnyc.com/adults',
+    rates: [
+      {
+        label: 'Bubble season',
+        season: { from: '10-13', to: '04-27', approx: true },
+        rules: [
+          r('weekday', '06:00', '14:00', 50),
+          r('weekday', '14:00', '18:00', 66),
+          r('weekday', '18:00', '22:00', 77),
+          r('weekday', '22:00', '24:00', 50),
+          r('weekend', '06:00', '08:00', 61),
+          r('weekend', '08:00', '19:00', 100),
+          r('weekend', '19:00', '24:00', 66),
+        ],
+      },
+    ],
     booking: [
       {
         verb: 'Book online',
         service: 'CatchCorner',
-        price: { kind: 'unpublished' },
-        rules: ['Prices and open times shown on CatchCorner', 'Late nights from $50'],
+        price: { kind: 'hourly', min: 50, max: 100 },
+        rules: ['Open times shown on CatchCorner', 'No coaching on rental courts'],
         season: { from: '10-13', to: '04-27', approx: true },
         cta: 'Book on CatchCorner',
         url: 'https://www.catchcorner.com/facility-page/embedded/rental/mccarren-tennis-center',
@@ -1171,6 +1228,6 @@ export const venues: Venue[] = [
       },
       { ...parksWalkOn(), season: PARKS_SEASON },
     ],
-    source: 'Checked Dec 2026 · CatchCorner and NYC Parks',
+    source: 'Checked Dec 2026 · McCarren Tennis Center',
   },
 ]

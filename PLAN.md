@@ -122,11 +122,10 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 
 ## Data gaps (2026-12-05 audit)
 - Filled from official sources: Prospect Park 9 Har-Tru + 2 hard (NYC Parks concession listing, Open Data). Cary Leeds hard courts, lit. SPORTIME 10 Har-Tru. Frederick Johnson 4 hard + 4 Mondo cushioned.
+- Settled by Cody (2026-12-05): NTC 12 indoor + 34 outdoor, Cunningham 10 under the bubble, Riverbank and Octagon hard. Sutton East prices from the club's posted rate sheet, McCarren from mccarrentennisnyc.com/adults.
 - Still missing, with why:
-  - NTC indoor court count: third parties say 9 or 12. No official number found.
-  - Cunningham court count: NYC Parks indoor page says 5, CatchCorner lists courts numbered up to 10, Open Data shows 19 courts in total. Unclear how many are under the bubble.
-  - Riverbank and Octagon surface: only third-party guides (hard). Octagon lights conflict between guides.
-  - Prices not published: Sutton East, McCarren, Yorkville (closed until Mar 2027). Need a call or rate sheet.
+  - Yorkville prices: skipped for now (closed until Mar 2027).
+  - Octagon lights: guides conflict.
   - Amenities for city parks: mostly unknown. Open Data's `field_lighted` misses known lit courts (e.g. Frederick Johnson), so it isn't used to mark courts unlit.
 
 ## Open questions
@@ -153,3 +152,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-05:** Open times in a modal. SPORTIME open times via CatchCorner. SPORTIME prices on CatchCorner $2 above our sheet, to recheck.
 - **2026-12-05:** Open-times modal: 560px between 600 and 1339px wide (CatchCorner's list layout), 1280px on wider screens (its desktop layout needs ~1200px). "Your slot" box shows the open-times button instead of "can't see open times" for embed venues.
 - **2026-12-05:** Data gap audit. Filled surfaces/counts/lights from official sources for 4 venues. Gaps that need a call or have conflicting sources listed under Data gaps.
+- **2026-12-05:** Filled the remaining gaps Cody settled: NTC and Cunningham court counts, Riverbank and Octagon surfaces, Sutton East and McCarren rate tables. Green clay explainer mentions Har-Tru.

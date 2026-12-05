@@ -9,7 +9,7 @@ export const SURFACE_INFO: Record<SurfaceType, { label: string; color: string; b
   'har-tru': {
     label: 'Green clay',
     color: '#4f7d4a',
-    blurb: 'Crushed green stone, the American take on clay. Plays slow like red clay but dries much faster after rain.',
+    blurb: 'Also called Har-Tru, after the brand. Crushed green stone, the American take on clay. Plays slow like red clay but dries much faster after rain.',
   },
   hard: {
     label: 'Hard',
