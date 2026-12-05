@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Sheet } from './Sheet'
 import { fmtWeather, weatherAt, type Forecast } from '../lib/weather'
 import type { BookingOption, RateRule, RateTable, SurfaceType, Venue } from '../lib/types'
 import { AMENITY_LABEL, SURFACE_INFO, lineStyle } from '../lib/info'
@@ -50,7 +51,10 @@ function actionsFor(o: BookingOption): Action[] {
   return out
 }
 
-function Option({ o, primary, open }: { o: BookingOption; primary: boolean; open: boolean }) {
+/** Name the platform the open times come from, which may not be where you book (SPORTIME) */
+const embedSource = (url: string) => (/catchcorner\.com/.test(url) ? 'CatchCorner' : new URL(url).hostname)
+
+function Option({ o, primary, open, venueName }: { o: BookingOption; primary: boolean; open: boolean; venueName: string }) {
   // Their widget is heavy (CAPTCHA, chat), so it loads only when asked for
   const [showTimes, setShowTimes] = useState(false)
   const priceUnconfirmed = o.price.kind !== 'unpublished' && o.price.unconfirmed
@@ -92,17 +96,22 @@ function Option({ o, primary, open }: { o: BookingOption; primary: boolean; open
         </div>
       )}
       {open && o.embedUrl && (
-        <div className="embed">
-          <button className="btn embed-toggle" aria-expanded={showTimes} onClick={() => setShowTimes((x) => !x)}>
-            {showTimes ? 'Hide open times' : 'See open times here'}
-          </button>
-          {showTimes && (
-            <>
-              <iframe className="embed-frame" src={o.embedUrl} title={`Open times on ${o.service ?? 'the booking site'}`} loading="lazy" referrerPolicy="no-referrer" />
-              <p className="fine">Live from {o.service ?? 'the booking site'}. Book with the button above</p>
-            </>
-          )}
-        </div>
+        <button className="btn embed-toggle" aria-haspopup="dialog" onClick={() => setShowTimes(true)}>
+          See open times
+        </button>
+      )}
+      {showTimes && o.embedUrl && (
+        <Sheet title={`Open times · ${venueName}`} onClose={() => setShowTimes(false)} wide>
+          <iframe className="embed-frame" src={o.embedUrl} title={`Open times on ${o.service ?? 'the booking site'}`} referrerPolicy="no-referrer" />
+          <div className="embed-foot">
+            <span className="fine">Live from {embedSource(o.embedUrl)}</span>
+            {o.url && (
+              <a className="btn primary" href={o.url} target="_blank" rel="noreferrer">
+                {o.cta ?? 'Book'}
+              </a>
+            )}
+          </div>
+        </Sheet>
       )}
       {o.availability === 'nycparks' && <p className="fine">Live open times coming in the spring</p>}
     </li>
@@ -278,7 +287,7 @@ export function VenueDetail({
           <h3>How to book</h3>
           <ul className="options">
             {ordered.map((o) => (
-              <Option key={`${o.verb}-${o.service}`} o={o} primary={o === primary} open={optionOpen(v, o, now)} />
+              <Option key={`${o.verb}-${o.service}`} o={o} primary={o === primary} open={optionOpen(v, o, now)} venueName={v.short} />
             ))}
           </ul>
           {needsPermit && (

@@ -204,6 +204,7 @@ export const venues: Venue[] = [
         window: { hoursAhead: 48 },
         cta: 'Book on SPORTIME',
         url: 'https://sportimeny.com/nyc/program/20',
+        embedUrl: 'https://www.catchcorner.com/facility-page/embedded/rental/sportime-randalls-island-tennis',
         phone: '(212) 915-9330',
         availability: 'none',
       },
