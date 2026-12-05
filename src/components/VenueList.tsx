@@ -52,7 +52,7 @@ function Row({ venue: v, result, now, miles, wx }: ListItem & { now: Date; miles
       <span className="vrow-line">
         <span className="muted ellipsis">
           {miles !== undefined && <span className="miles">{fmtMiles(miles)} · </span>}
-          {v.neighborhood}{v.borough !== 'Manhattan' ? `, ${v.borough}` : ''} · {surfaceSummary(v)}
+          <span className="tag sm">{v.borough}</span> {v.neighborhood} · {surfaceSummary(v)}
         </span>
         <span className={`badge sm ${badge.tone}`}>{badge.text}</span>
       </span>

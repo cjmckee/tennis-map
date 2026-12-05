@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { venues } from './data/venues'
-import type { Venue } from './lib/types'
+import type { Borough, Venue } from './lib/types'
 import { basemapStyle, fallbackStyle } from './lib/basemap'
 import { isReservable, listPrice, venueStatus } from './lib/status'
 import { pinElement } from './components/VenueIcon'
@@ -18,6 +18,11 @@ import { money } from './components/VenueList'
 import { milesBetween, roughLocation, roughen, type Origin } from './lib/geo'
 
 type Filter = 'reserve' | 'indoor' | 'clay' | 'public' | 'private'
+
+/** Boroughs that have venues, in the order New Yorkers tend to list them */
+const BOROUGHS: Borough[] = (['Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island'] as Borough[]).filter((b) =>
+  venues.some((v) => v.borough === b),
+)
 type Sort = 'price' | 'distance'
 
 const FILTERS: { id: Filter; label: string }[] = [
@@ -31,7 +36,9 @@ const FILTERS: { id: Filter; label: string }[] = [
 /** Show labels next to pins from this zoom level up */
 const LABEL_ZOOM = 13.3
 
-function matches(v: Venue, active: Set<Filter>, q: string): boolean {
+function matches(v: Venue, active: Set<Filter>, q: string, boroughs: Set<Borough>): boolean {
+  // Boroughs combine with OR: Manhattan + Brooklyn shows both
+  if (boroughs.size && !boroughs.has(v.borough)) return false
   if (active.has('reserve') && !isReservable(v)) return false
   if (active.has('indoor') && v.setting === 'outdoor') return false
   if (active.has('clay') && !v.surfaces?.some((s) => s.type === 'red-clay' || s.type === 'har-tru')) return false
@@ -40,7 +47,7 @@ function matches(v: Venue, active: Set<Filter>, q: string): boolean {
     if (active.has('private') && v.kind !== 'private') return false
   }
   if (q) {
-    const hay = `${v.name} ${v.short} ${v.neighborhood} ${v.operator}`.toLowerCase()
+    const hay = `${v.name} ${v.short} ${v.neighborhood} ${v.borough} ${v.operator}`.toLowerCase()
     if (!hay.includes(q.toLowerCase())) return false
   }
   return true
@@ -70,6 +77,23 @@ export default function App() {
   const markers = useRef(new Map<string, maplibregl.Marker>())
   const [selected, setSelected] = useState<Venue | null>(null)
   const [active, setActive] = useState<Set<Filter>>(new Set())
+  // Which boroughs are reasonable for you. Remembered on this device only.
+  const [boroughs, setBoroughs] = useState<Set<Borough>>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('tm.boroughs') ?? '[]') as Borough[]
+      return new Set(saved.filter((b) => BOROUGHS.includes(b)))
+    } catch {
+      return new Set()
+    }
+  })
+  useEffect(() => {
+    try {
+      if (boroughs.size) localStorage.setItem('tm.boroughs', JSON.stringify([...boroughs]))
+      else localStorage.removeItem('tm.boroughs')
+    } catch {
+      /* storage unavailable: keep it in memory */
+    }
+  }, [boroughs])
   const [query, setQuery] = useState('')
   const [sheetOpen, setSheetOpen] = useState(false)
   const [sheet, setSheet] = useState<SheetKind | null>(null)
@@ -135,7 +159,7 @@ export default function App() {
     }
   }, [when])
 
-  const visible = useMemo(() => venues.filter((v) => matches(v, active, query)), [active, query])
+  const visible = useMemo(() => venues.filter((v) => matches(v, active, query, boroughs)), [active, query, boroughs])
 
   const sections: ListSection[] = useMemo(() => {
     const priceOf = (v: Venue) => {
@@ -256,6 +280,27 @@ export default function App() {
     })
   }, [selected])
 
+  // Frame the chosen boroughs (or Manhattan, the default view) when the borough filter changes
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady) return
+    const pick = venues.filter((v) => (boroughs.size ? boroughs.has(v.borough) : v.borough === 'Manhattan'))
+    if (!pick.length) return
+    const bounds = new maplibregl.LngLatBounds()
+    for (const v of pick) bounds.extend([v.lng, v.lat])
+    const wide = window.matchMedia('(min-width: 900px)').matches
+    const h = map.getContainer().clientHeight
+    map.fitBounds(bounds, { padding: wide ? 48 : { top: 48, left: 32, right: 32, bottom: h * 0.4 }, maxZoom: 14, duration: 600 })
+  }, [boroughs, mapReady])
+
+  const toggleBorough = (b: Borough) =>
+    setBoroughs((prev) => {
+      const next = new Set(prev)
+      if (next.has(b)) next.delete(b)
+      else next.add(b)
+      return next
+    })
+
   const toggle = (f: Filter) =>
     setActive((prev) => {
       const next = new Set(prev)
@@ -307,13 +352,25 @@ export default function App() {
           <span className="divider" aria-hidden="true" />
         <div className="chips-scroll">
           <div className="chips" role="group" aria-label="Filters">
+            {BOROUGHS.map((b) => (
+              <button key={b} className={`chip borough${boroughs.has(b) ? ' on' : ''}`} aria-pressed={boroughs.has(b)} onClick={() => toggleBorough(b)}>
+                {b}
+              </button>
+            ))}
+            <span className="divider" aria-hidden="true" />
             {FILTERS.map((f) => (
               <button key={f.id} className={`chip${active.has(f.id) ? ' on' : ''}`} aria-pressed={active.has(f.id)} onClick={() => toggle(f.id)}>
                 {f.label}
               </button>
             ))}
-            {active.size > 0 && (
-              <button className="chip clear" onClick={() => setActive(new Set())}>
+            {(active.size > 0 || boroughs.size > 0) && (
+              <button
+                className="chip clear"
+                onClick={() => {
+                  setActive(new Set())
+                  setBoroughs(new Set())
+                }}
+              >
                 Clear
               </button>
             )}

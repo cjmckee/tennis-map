@@ -337,3 +337,7 @@ a { color: var(--accent); }
 .vrow-weather { display: block; font-size: 12px; margin-top: 2px; }
 .vrow-weather.warn { color: #a15c00; }
 .vrow-weather.bad { color: #c92a2a; font-weight: 600; }
+
+/* Borough tag: the first thing New Yorkers filter on */
+.tag { display: inline-block; font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 6px; border-radius: 999px; background: #eef1f4; color: #3b4652; vertical-align: 1px; }
+.tag.sm { font-size: 10px; padding: 2px 5px; }

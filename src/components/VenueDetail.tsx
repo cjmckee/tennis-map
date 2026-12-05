@@ -217,7 +217,7 @@ export function VenueDetail({
         <div className="detail-title">
           <h2>{v.name}</h2>
           <p className="place">
-            {v.neighborhood}{v.borough !== 'Manhattan' ? `, ${v.borough}` : ''} · {v.kind === 'public' ? 'Public' : 'Club'}
+            <span className="tag">{v.borough}</span> {v.neighborhood} · {v.kind === 'public' ? 'Public' : 'Club'}
           </p>
           <span className={`badge ${status.tone}`}>{status.label}</span>
           {wx && (
