@@ -1,7 +1,7 @@
 import type { BookingOption, RateRule, RateTable, SurfaceType, Venue } from '../lib/types'
 import { AMENITY_LABEL, SURFACE_INFO, lineStyle } from '../lib/info'
 import { columns, fmtTime, ruleAt, tableInSeason } from '../lib/rates'
-import { fmtSeason, optionOpen, primaryOption, priceText, venueStatus } from '../lib/status'
+import { fmtDate, fmtSeason, nextDate, optionOpen, primaryOption, priceText, venueStatus } from '../lib/status'
 import type { SheetKind } from './InfoSheets'
 import { fmtSlot, rulesHit, type SlotQuery, type SlotResult } from '../lib/slot'
 import { money } from './VenueList'
@@ -229,7 +229,7 @@ export function VenueDetail({
 
         {!slot && !status.open && v.offSeason && v.season && (
           <div className="notice">
-            <strong>Off-season</strong> {v.offSeason}. Back {fmtSeason(v.season).split(' – ')[0].replace('~', 'around ')}.
+            <strong>Off-season</strong> {v.offSeason}. Back {v.season.approx ? 'around ' : ''}{fmtDate(nextDate(v.season, now))}.
           </div>
         )}
 
@@ -274,7 +274,7 @@ export function VenueDetail({
             <h3>Season</h3>
             <div className="row-line">
               <span>Outdoor courts open</span>
-              <strong>{fmtSeason(v.season)}</strong>
+              <strong>{fmtSeason(v.season, now)}</strong>
             </div>
             {v.season.verified === false && <p className="fine">Dates to be confirmed for 2027</p>}
           </section>

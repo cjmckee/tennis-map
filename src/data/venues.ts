@@ -9,8 +9,8 @@ import type { BookingOption, BookingWindow, OpenHours, RateRule, Season, Venue }
 const PARKS_URL = 'https://www.nycgovparks.org/tennisreservation'
 const parksAvail = (id: number) => `${PARKS_URL}/availability/${id}`
 
-/** NYC Parks permit season: outdoor city courts only open inside it */
-const PARKS_SEASON: Season = { from: '04-01', to: '11-23', approx: true, verified: false }
+/** NYC Parks permit season: first Saturday in April to the Sunday before Thanksgiving */
+const PARKS_SEASON: Season = { from: '04-04', to: '11-22', rule: 'nycParks', verified: true }
 const PARKS_OFF = 'Outdoor city courts close outside the permit season'
 
 /** NYC Parks: book up to 7 days ahead, new days open at midnight, no same-day */
@@ -67,9 +67,9 @@ export const venues: Venue[] = [
       { station: '96 St', lines: ['B', 'C'], walkMin: 6 },
       { station: '96 St', lines: ['6'], walkMin: 14 },
     ],
-    hours: 'From 6:30am',
-    openHours: daily('06:30', 'sunset'),
-    season: { from: '04-01', to: '11-24', verified: false },
+    hours: '7am–sunset',
+    openHours: daily('07:00', 'sunset'),
+    season: PARKS_SEASON,
     offSeason: PARKS_OFF,
     website: 'https://www.nycgovparks.org/facility/tennis/central-park-prospect-park',
     booking: [
@@ -107,6 +107,8 @@ export const venues: Venue[] = [
     setting: 'outdoor',
     surfaces: [{ type: 'red-clay', count: 10 }],
     transit: [{ station: '96 St', lines: ['1', '2', '3'], walkMin: 6 }],
+    hours: '8am–sunset',
+    openHours: daily('08:00', 'sunset'),
     season: PARKS_SEASON,
     offSeason: PARKS_OFF,
     website: 'https://www.nycgovparks.org/parks/riverside-park/facilities/tennis',
@@ -158,7 +160,7 @@ export const venues: Venue[] = [
     surfaces: [{ type: 'hard', indoor: true }, { type: 'har-tru' }],
     amenities: ['lights', 'lessons', 'clinics', 'juniors', 'pickleball', 'lateNight'],
     transit: [{ station: '125 St, then the M35 bus', lines: ['4', '5', '6', 'M35'], walkMin: 5 }],
-    hours: '6am–11pm',
+    hours: '6:30am–11pm',
     website: 'https://sportimeny.com/nyc/program/20',
     rates: [
       {
@@ -207,10 +209,12 @@ export const venues: Venue[] = [
     lng: -73.9588,
     coordsVerified: false,
     courts: 8,
-    setting: 'indoor',
+    setting: 'both',
     surfaces: [{ type: 'red-clay', count: 8, indoor: true }],
     amenities: ['lessons', 'juniors', 'noMembership'],
     transit: [{ station: 'Lexington Av/59 St', lines: ['N', 'R', 'W', '4', '5', '6'], walkMin: 9 }],
+    hours: '6am–11pm',
+    openHours: daily('06:00', '23:00'),
     website: 'https://suttoneasttennis.com/courttime',
     booking: [
       {
@@ -223,7 +227,7 @@ export const venues: Venue[] = [
         url: 'https://suttoneasttennis.com/court-time-availability/',
         availability: 'possible',
       },
-      parksReserve(13, ['2 courts, summer only'], { from: '06-01', to: '09-10', approx: true, verified: false }),
+      parksReserve(13, ['Summer only, when the bubble comes down'], { from: '06-16', to: '09-10', verified: true }),
     ],
     source: 'Checked Dec 2026 · Sutton East',
   },
@@ -247,6 +251,8 @@ export const venues: Venue[] = [
     setting: 'outdoor',
     surfaces: [{ type: 'hard', count: 12 }],
     transit: [{ station: 'Delancey St–Essex St', lines: ['F', 'J', 'M', 'Z'], walkMin: 14 }],
+    hours: '8am–sunset',
+    openHours: daily('08:00', 'sunset'),
     season: PARKS_SEASON,
     offSeason: PARKS_OFF,
     booking: [parksWalkOn(['No reservations'])],
@@ -379,7 +385,7 @@ export const venues: Venue[] = [
     transit: [{ station: '145 St', lines: ['1'], walkMin: 6 }],
     hours: '7am–10pm',
     openHours: daily('07:00', '22:00'),
-    season: { from: '04-01', to: '11-30', verified: false },
+    season: { from: '04-01', to: '11-30', verified: true },
     offSeason: 'The courts close for the winter',
     website: 'https://www.parks.ny.gov/parks/riverbank/amenities.aspx',
     booking: [
@@ -415,15 +421,15 @@ export const venues: Venue[] = [
     transit: [{ station: 'Roosevelt Island', lines: ['F'], walkMin: 12 }],
     hours: '7am–10pm',
     openHours: daily('07:00', '22:00'),
-    season: { from: '04-01', to: '11-30', verified: false },
+    season: { from: '04-01', to: '11-30', verified: true },
     offSeason: 'The courts close for the winter',
     website: 'https://www.rioc.ny.gov/community/permits/tennis-information',
     booking: [
       {
         verb: 'Request online',
         service: 'Roosevelt Island (RIOC)',
-        price: { kind: 'hourly', min: 0, max: 25, unconfirmed: true },
-        rules: ['Request up to 2 days ahead', 'Requests answered weekdays 8am–4pm'],
+        price: { kind: 'hourly', min: 25 },
+        rules: ['One hour per booking', 'Request up to 2 days ahead', 'Requests only taken weekdays 8am–4pm'],
         window: { hoursAhead: 48 },
         cta: 'Request a court',
         url: 'https://rioc.civicpermits.com/',
@@ -672,81 +678,6 @@ export const venues: Venue[] = [
     source: 'Checked Dec 2026 · Columbia Athletics',
   },
   {
-    id: 'midtown-tennis-club',
-    name: 'Midtown Tennis Club',
-    short: 'Midtown',
-    icon: 'star',
-    color: '#f76707',
-    operator: 'Midtown Tennis Club',
-    kind: 'private',
-    tagline: 'Indoor clay on Eighth Avenue, a Chelsea institution.',
-    headsUp: [{ kind: 'caution', text: 'May be members only, so call first' }],
-    address: '341 8th Ave, at W 27th St',
-    neighborhood: 'Chelsea',
-    lat: 40.7478,
-    lng: -73.9978,
-    coordsVerified: false,
-    courts: 8,
-    setting: 'indoor',
-    surfaces: [{ type: 'har-tru', count: 8, indoor: true }],
-    transit: [
-      { station: '28 St', lines: ['1'], walkMin: 4 },
-      { station: '23 St', lines: ['C', 'E'], walkMin: 5 },
-    ],
-    unconfirmed: 'Non-member booking not confirmed',
-    website: 'https://midtowntennis.com/',
-    booking: [
-      {
-        verb: 'Call',
-        service: 'The club',
-        price: { kind: 'unpublished' },
-        rules: ['Ask about non-member rates'],
-        cta: 'Call',
-        phone: '(212) 989-8572',
-        availability: 'none',
-      },
-    ],
-    source: 'Checked Dec 2026 · Midtown Tennis Club',
-  },
-  {
-    id: 'hudson-river-tennis-club',
-    name: 'Hudson River Tennis Club',
-    short: 'Hudson River TC',
-    icon: 'droplet',
-    color: '#15aabf',
-    operator: 'Hudson River Tennis Club',
-    kind: 'private',
-    tagline: 'Indoor hard courts a few blocks from the World Trade Center.',
-    headsUp: [{ kind: 'caution', text: 'May now be members only' }],
-    address: '300 Vesey St',
-    neighborhood: 'Battery Park City',
-    lat: 40.7148,
-    lng: -74.016,
-    coordsVerified: false,
-    courts: 4,
-    setting: 'indoor',
-    surfaces: [{ type: 'hard', count: 4, indoor: true }],
-    amenities: ['pickleball'],
-    transit: [
-      { station: 'World Trade Center', lines: ['E'], walkMin: 8 },
-      { station: 'Chambers St', lines: ['1', '2', '3', 'A', 'C'], walkMin: 10 },
-    ],
-    unconfirmed: 'Non-member booking not confirmed',
-    website: 'https://hudsonrivertennisclub.com',
-    booking: [
-      {
-        verb: 'Book online',
-        service: 'Playbypoint',
-        price: { kind: 'hourly', min: 200, max: 350, unconfirmed: true },
-        rules: ['Prices from Aug 2025'],
-        cta: 'Book on Playbypoint',
-        url: 'https://hudsonrivertennisclub.playbypoint.com',
-        availability: 'none',
-      },
-    ],
-    source: 'Checked Dec 2026 · Hudson River Tennis Club',
-  },
-  {
     id: 'yorkville-tennis-club',
     name: 'Yorkville Tennis Club',
     short: 'Yorkville',
@@ -792,6 +723,11 @@ export const venues: Venue[] = [
     surfaces: [{ type: 'short-court', count: 4, indoor: true }],
     amenities: ['juniors', 'ballMachine', 'pickleball'],
     transit: [{ station: 'Wall St', lines: ['2', '3'], walkMin: 3 }],
+    hours: 'Mon–Thu 8am–10pm, Fri 8am–9pm, weekends 9am–6pm',
+    openHours: [
+      { days: 'weekday', start: '08:00', end: '21:00' },
+      { days: 'weekend', start: '09:00', end: '18:00' },
+    ],
     booking: [
       {
         verb: 'Book online',

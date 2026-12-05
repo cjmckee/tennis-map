@@ -36,6 +36,12 @@ export interface TransitStop {
 export interface Season {
   from: string
   to: string
+  /**
+   * Dates follow a yearly rule instead of fixed days. from/to are kept as a
+   * typical year's dates for display fallbacks.
+   * 'nycParks': first Saturday in April to the Sunday before Thanksgiving.
+   */
+  rule?: 'nycParks'
   /** dates are rough (shown with "~") */
   approx?: boolean
   /** false until confirmed with the operator for this year */

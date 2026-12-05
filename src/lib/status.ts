@@ -10,15 +10,35 @@ export function fmtDay(md: string): string {
   return `${MONTHS[m - 1]} ${d}`
 }
 
-/** "Apr 1 – Nov 24", with "~" when the dates are rough */
-export function fmtSeason(s: Season): string {
-  return `${s.approx ? '~' : ''}${fmtDay(s.from)} – ${fmtDay(s.to)}`
+/** Date → "Apr 3" */
+export const fmtDate = (d: Date) => fmtDay(mmdd(d))
+
+/** The season's from/to for a given year, applying its rule if it has one */
+export function seasonFor(s: Season, year: number): { from: string; to: string } {
+  if (s.rule === 'nycParks') {
+    // First Saturday in April
+    const apr1 = new Date(year, 3, 1)
+    const from = new Date(year, 3, 1 + ((6 - apr1.getDay() + 7) % 7))
+    // Thanksgiving is the 4th Thursday of November; the season ends the Sunday before
+    const nov1 = new Date(year, 10, 1)
+    const thanks = 1 + ((4 - nov1.getDay() + 7) % 7) + 21
+    const to = new Date(year, 10, thanks - 4)
+    return { from: mmdd(from), to: mmdd(to) }
+  }
+  return { from: s.from, to: s.to }
+}
+
+/** "Apr 4 – Nov 22", with "~" when the dates are rough */
+export function fmtSeason(s: Season, d: Date = new Date()): string {
+  const { from, to } = seasonFor(s, d.getFullYear())
+  return `${s.approx ? '~' : ''}${fmtDay(from)} – ${fmtDay(to)}`
 }
 
 export function inSeason(s: Season | undefined, d: Date): boolean {
   if (!s) return true
+  const { from, to } = seasonFor(s, d.getFullYear())
   const x = mmdd(d)
-  return s.from <= s.to ? x >= s.from && x <= s.to : x >= s.from || x <= s.to
+  return from <= to ? x >= from && x <= to : x >= from || x <= to
 }
 
 /** A booking option is usable today if today is inside its own season, else the venue's */
@@ -45,17 +65,21 @@ export function venueStatus(v: Venue, d: Date): Status {
   if (!open) {
     const starts = v.booking.map((o) => o.season ?? v.season).filter((s): s is Season => !!s)
     const next = starts.sort((a, b) => nextDate(a, d).getTime() - nextDate(b, d).getTime())[0]
-    return { label: next ? `Opens ${next.approx ? '~' : ''}${fmtDay(next.from)}` : 'Closed', tone: 'amber', open: false }
+    if (!next) return { label: 'Closed', tone: 'amber', open: false }
+    const t = nextDate(next, d)
+    return { label: `Opens ${next.approx ? '~' : ''}${fmtDay(mmdd(t))}`, tone: 'amber', open: false }
   }
   if (v.unconfirmed) return { label: 'Unconfirmed', tone: 'gray', open: true }
   return { label: 'Open', tone: 'green', open: true }
 }
 
-function nextDate(s: Season, d: Date): Date {
-  const [m, day] = s.from.split('-').map(Number)
-  const t = new Date(d.getFullYear(), m - 1, day)
-  if (t < d) t.setFullYear(t.getFullYear() + 1)
-  return t
+export function nextDate(s: Season, d: Date): Date {
+  const at = (year: number) => {
+    const [m, day] = seasonFor(s, year).from.split('-').map(Number)
+    return new Date(year, m - 1, day)
+  }
+  const t = at(d.getFullYear())
+  return t < d ? at(d.getFullYear() + 1) : t
 }
 
 /** The option to feature as the one solid button: first usable today that isn't walk-on */
