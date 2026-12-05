@@ -1,8 +1,11 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { viteSingleFile } from 'vite-plugin-singlefile'
 
-// Served from https://<user>.github.io/tennis-map/
-export default defineConfig({
-  base: '/tennis-map/',
-  plugins: [react()],
-})
+// `npm run build`          → GitHub Pages at /tennis-map/
+// `npm run build:artifact` → one self-contained HTML file (claude.ai artifact preview)
+export default defineConfig(({ mode }) =>
+  mode === 'artifact'
+    ? { base: './', plugins: [react(), viteSingleFile()], build: { outDir: 'dist-artifact' } }
+    : { base: '/tennis-map/', plugins: [react()] },
+)

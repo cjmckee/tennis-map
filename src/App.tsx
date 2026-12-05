@@ -3,10 +3,8 @@ import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { venues, isBookable, minPrice } from './data/venues'
 import type { BookingOption, Venue } from './lib/types'
+import { basemapStyle } from './lib/basemap'
 
-// Free, keyless vector tiles
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
-const MANHATTAN: [number, number] = [-73.9612, 40.7931]
 
 type Filter = 'bookable' | 'indoor' | 'public' | 'private' | 'openNow'
 
@@ -56,27 +54,38 @@ export default function App() {
   const [selected, setSelected] = useState<Venue | null>(null)
   const [active, setActive] = useState<Set<Filter>>(new Set(['bookable']))
   const [showList, setShowList] = useState(false)
+  const [mapReady, setMapReady] = useState(false)
 
   const visible = useMemo(() => venues.filter((v) => matches(v, active)), [active])
 
   useEffect(() => {
-    if (!mapEl.current) return
-    const map = new maplibregl.Map({ container: mapEl.current, style: STYLE_URL, center: MANHATTAN, zoom: 11.3 })
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
-    mapRef.current = map
-    for (const v of venues) {
-      const el = document.createElement('button')
-      el.className = pinClass(v)
-      el.title = v.name
-      el.setAttribute('aria-label', v.name)
-      el.onclick = (e) => {
-        e.stopPropagation()
-        setSelected(v)
+    const el = mapEl.current
+    if (!el) return
+    let cancelled = false
+    let map: maplibregl.Map | null = null
+    basemapStyle().then((style) => {
+      if (cancelled) return
+      const bounds = new maplibregl.LngLatBounds()
+      for (const v of venues) bounds.extend([v.lng, v.lat])
+      map = new maplibregl.Map({ container: el, style, bounds, fitBoundsOptions: { padding: 40 } })
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+      mapRef.current = map
+      for (const v of venues) {
+        const pin = document.createElement('button')
+        pin.className = pinClass(v)
+        pin.title = v.name
+        pin.setAttribute('aria-label', v.name)
+        pin.onclick = (e) => {
+          e.stopPropagation()
+          setSelected(v)
+        }
+        markers.current.set(v.id, new maplibregl.Marker({ element: pin }).setLngLat([v.lng, v.lat]).addTo(map))
       }
-      markers.current.set(v.id, new maplibregl.Marker({ element: el }).setLngLat([v.lng, v.lat]).addTo(map))
-    }
+      setMapReady(true)
+    })
     return () => {
-      map.remove()
+      cancelled = true
+      map?.remove()
       markers.current.clear()
     }
   }, [])
@@ -84,7 +93,7 @@ export default function App() {
   useEffect(() => {
     const ids = new Set(visible.map((v) => v.id))
     for (const [id, m] of markers.current) m.getElement().style.display = ids.has(id) ? '' : 'none'
-  }, [visible])
+  }, [visible, mapReady])
 
   const toggle = (f: Filter) =>
     setActive((prev) => {

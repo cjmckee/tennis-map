@@ -51,7 +51,7 @@ export const venues: Venue[] = [
     statusNote: 'Closed for the season; reopens ~April 1',
     website: 'https://www.nycgovparks.org/facility/tennis/central-park-prospect-park',
     booking: [
-      parksReservation(12, 'Apr 1 – Nov 24 (2025)', '6 courts online; season-permit holders only, up to 5 active reservations. Facility id unconfirmed.'),
+      parksReservation(12, 'Apr 1 – Nov 24 (2025)', '6 courts online; season-permit holders only, up to 5 active reservations'),
       {
         label: 'Phone or in person',
         method: 'phone',
@@ -522,10 +522,9 @@ export const venues: Venue[] = [
   },
 ]
 
-/** Cheapest known non-member hourly price across a venue's booking options */
+/** Starting price of the venue's main (first priced) booking option, non-member $/hr */
 export function minPrice(v: Venue): number | undefined {
-  const prices = v.booking.map((b) => b.priceMin).filter((p): p is number => p !== undefined)
-  return prices.length ? Math.min(...prices) : undefined
+  return v.booking.find((b) => b.priceMin !== undefined)?.priceMin
 }
 
 export function isBookable(v: Venue): boolean {

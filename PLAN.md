@@ -41,6 +41,10 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - Public availability without login: NYC Parks grid (incl. Sportime outdoor, id 9); probably Sutton East (calendar feed) and Vanderbilt (widget) — verify in a browser. All others: show expected availability from rate bands + booking link.
 - Best coordinate sources (not reachable from Claude's sandbox): NYC Open Data Athletic Facilities `qnem-b8re`, NYC Parks `bigapps/DPR_Tennis_001.json`. Fetch from a GitHub Action.
 
+## Preview
+- Phone-testable preview artifact: slug `18c56282-16ea-40d5-8fd5-21ae19059b81` (https://claude.ai/artifact/44Qv1bUvsb7CAQ98yvENZv). Rebuild with `npm run build:artifact` (single file, bundled borough outlines, no tiles) and republish `dist-artifact/index.html`.
+- Reference: alec-hue/nyc-tennis-courts runs its NYC Parks scraper on the owner's Mac because Actions gets blocked; its Nov 2026 data showed Riverside 119/96 still bookable mid-November.
+
 ## Milestones
 ### M0 — Research & inventory (in progress)
 - [x] NYC Parks reservation system deep dive → `research/nycparks-reservation-system.md`
@@ -75,3 +79,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 ## Status log
 - **2026-12-04:** Kicked off. Plan + decisions recorded. Court inventory research done. Scaffold built and committed locally. Repo `cjmckee/tennis-map` exists but Claude's GitHub app can't see it yet. NYC Parks research done (5 online sites, scrapeable HTML, datacenter-IP block). Private clubs research done: most venues login-gated; Sutton East calendar + Vanderbilt widget are the live-data candidates for winter.
 - **2026-12-04 (later):** Repo pushed to `cjmckee/tennis-map`. Full venue list compiled and on the map. Waiting on Pages to be enabled.
+- **2026-12-04 (later):** Preview artifact published; map fits all venues; artifact build mode added. Browser checks of Sutton East / Vanderbilt / RIOC still pending (no browser reachable; WebFetch can't run their JS).

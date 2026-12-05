@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:artifact": "tsc -b && vite build --mode artifact"
   },
   "dependencies": {
     "maplibre-gl": "^6.21.0",
@@ -22,6 +23,7 @@
     "oxlint": "^1.94.0",
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "vite-plugin-singlefile": "^2.3.4"
   }
 }
