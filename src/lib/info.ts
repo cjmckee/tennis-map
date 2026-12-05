@@ -4,27 +4,27 @@ export const SURFACE_INFO: Record<SurfaceType, { label: string; color: string; b
   'red-clay': {
     label: 'Red clay',
     color: '#c4572e',
-    blurb: 'Crushed brick. Slow, high bounce, lets you slide; easiest on the joints. Closes after rain outdoors.',
+    blurb: 'Crushed brick. Slow and bouncy, and you can slide into shots. Kindest to your knees. Outdoor clay closes after rain.',
   },
   'har-tru': {
-    label: 'Green clay (Har-Tru)',
+    label: 'Green clay',
     color: '#4f7d4a',
-    blurb: 'American crushed-stone clay. Slow and forgiving like red clay, but drains and dries faster.',
+    blurb: 'Crushed green stone, the American take on clay. Plays slow like red clay but dries much faster after rain.',
   },
   hard: {
-    label: 'Hard court',
+    label: 'Hard',
     color: '#3f6fa8',
-    blurb: 'Acrylic over asphalt or concrete. Medium-fast with a true bounce; toughest on knees.',
+    blurb: 'Painted asphalt or concrete. Fast, with a true, even bounce. Hardest on your joints.',
   },
   'cushioned-hard': {
     label: 'Cushioned hard',
     color: '#5c7cfa',
-    blurb: 'Hard court with rubber layers underneath. Same speed and bounce, kinder to your joints.',
+    blurb: 'A hard court with rubber layers underneath. Same speed and bounce, a bit easier on your knees.',
   },
   'short-court': {
     label: 'Short court',
     color: '#9c6ade',
-    blurb: 'Shortened courts for kids, red/orange-ball play and drills. Not for full-size matches.',
+    blurb: 'Smaller courts for kids and drills. Not for full-size matches.',
   },
 }
 

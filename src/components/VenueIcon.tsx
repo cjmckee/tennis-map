@@ -1,25 +1,27 @@
 import { glyph } from '../lib/icons'
+import { isReservable } from '../lib/status'
 import type { Venue } from '../lib/types'
 
-/** Colored badge with the venue's glyph: round for public courts, rounded-square for clubs. */
-export function VenueIcon({ venue, size = 36 }: { venue: Venue; size?: number }) {
+/** Colored badge with the venue's glyph: round for public courts, rounded square for clubs. */
+export function VenueIcon({ venue, size = 36, dim = false }: { venue: Venue; size?: number; dim?: boolean }) {
   return (
     <span
-      className={`vicon ${venue.kind}`}
+      className={`vicon ${venue.kind}${dim ? ' dim' : ''}`}
       style={{ background: venue.color, width: size, height: size }}
       dangerouslySetInnerHTML={{ __html: glyph(venue.icon, Math.round(size * 0.56)) }}
     />
   )
 }
 
-/** Same badge as an HTML element for MapLibre markers */
-export function pinElement(v: Venue, onClick: () => void): HTMLButtonElement {
+/** The same badge as a map marker, with a name label shown when zoomed in */
+export function pinElement(v: Venue, open: boolean, onClick: () => void): HTMLButtonElement {
   const el = document.createElement('button')
-  el.className = `pin ${v.kind}${v.status === 'closed' ? ' dim' : ''}${v.booking.every((b) => b.method === 'walk-on') ? ' walkon' : ''}`
+  const walkOnly = !isReservable(v)
+  el.className = `pin ${v.kind}${walkOnly ? ' walkon' : ''}${open ? '' : ' shut'}`
   el.style.setProperty('--c', v.color)
-  el.title = v.short
   el.setAttribute('aria-label', v.name)
-  el.innerHTML = glyph(v.icon, 17)
+  el.innerHTML = `<span class="pin-badge">${glyph(v.icon, walkOnly ? 14 : 17)}</span><span class="pin-label"></span>`
+  ;(el.querySelector('.pin-label') as HTMLElement).textContent = v.short
   el.onclick = (e) => {
     e.stopPropagation()
     onClick()

@@ -1,27 +1,23 @@
 import type { DayType, RateRule, RateTable } from './types'
+import { inSeason } from './status'
 
 const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number)
   return h * 60 + m
 }
 
-/** "06:30" → "6:30a", "24:00" → "12a", "26:00" → "2a" */
+/** "06:30" → "6:30am", "12:00" → "noon", "24:00" → "midnight", "26:00" → "2am" */
 export function fmtTime(hhmm: string): string {
   const total = toMin(hhmm) % (24 * 60)
+  if (total === 0) return 'midnight'
+  if (total === 12 * 60) return 'noon'
   const h = Math.floor(total / 60)
   const m = total % 60
-  const suffix = h < 12 ? 'a' : 'p'
   const h12 = h % 12 === 0 ? 12 : h % 12
-  return `${h12}${m ? `:${String(m).padStart(2, '0')}` : ''}${suffix}`
+  return `${h12}${m ? `:${String(m).padStart(2, '0')}` : ''}${h < 12 ? 'am' : 'pm'}`
 }
 
-const mmdd = (d: Date) => `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-
-export function inSeason(t: RateTable, d: Date): boolean {
-  if (!t.from || !t.to) return true
-  const x = mmdd(d)
-  return t.from <= t.to ? x >= t.from && x <= t.to : x >= t.from || x <= t.to
-}
+export const tableInSeason = (t: RateTable, d: Date) => inSeason(t.season, d)
 
 const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6
 

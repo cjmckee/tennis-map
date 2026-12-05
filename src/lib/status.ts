@@ -1,0 +1,92 @@
+import type { BookingOption, Price, Season, Venue } from './types'
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+const mmdd = (d: Date) => `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/** "04-01" → "Apr 1" */
+export function fmtDay(md: string): string {
+  const [m, d] = md.split('-').map(Number)
+  return `${MONTHS[m - 1]} ${d}`
+}
+
+/** "Apr 1 – Nov 24", with "~" when the dates are rough */
+export function fmtSeason(s: Season): string {
+  return `${s.approx ? '~' : ''}${fmtDay(s.from)} – ${fmtDay(s.to)}`
+}
+
+export function inSeason(s: Season | undefined, d: Date): boolean {
+  if (!s) return true
+  const x = mmdd(d)
+  return s.from <= s.to ? x >= s.from && x <= s.to : x >= s.from || x <= s.to
+}
+
+/** A booking option is usable today if today is inside its own season, else the venue's */
+export function optionOpen(v: Venue, o: BookingOption, d: Date): boolean {
+  if (v.closedUntil && d < new Date(`${v.closedUntil}T00:00`)) return false
+  return inSeason(o.season ?? v.season, d)
+}
+
+export type Tone = 'green' | 'amber' | 'red' | 'gray'
+
+export interface Status {
+  label: string
+  tone: Tone
+  /** someone can play here today */
+  open: boolean
+}
+
+export function venueStatus(v: Venue, d: Date): Status {
+  if (v.closedUntil && d < new Date(`${v.closedUntil}T00:00`)) {
+    const [, m, day] = v.closedUntil.split('-')
+    return { label: `Closed until ${fmtDay(`${m}-${day}`)}`, tone: 'red', open: false }
+  }
+  const open = v.booking.some((o) => optionOpen(v, o, d))
+  if (!open) {
+    const starts = v.booking.map((o) => o.season ?? v.season).filter((s): s is Season => !!s)
+    const next = starts.sort((a, b) => nextDate(a, d).getTime() - nextDate(b, d).getTime())[0]
+    return { label: next ? `Opens ${next.approx ? '~' : ''}${fmtDay(next.from)}` : 'Closed', tone: 'amber', open: false }
+  }
+  if (v.unconfirmed) return { label: 'Unconfirmed', tone: 'gray', open: true }
+  return { label: 'Open', tone: 'green', open: true }
+}
+
+function nextDate(s: Season, d: Date): Date {
+  const [m, day] = s.from.split('-').map(Number)
+  const t = new Date(d.getFullYear(), m - 1, day)
+  if (t < d) t.setFullYear(t.getFullYear() + 1)
+  return t
+}
+
+/** The option to feature as the one solid button: first usable today that isn't walk-on */
+export function primaryOption(v: Venue, d: Date): BookingOption | undefined {
+  const open = v.booking.filter((o) => optionOpen(v, o, d))
+  return open.find((o) => o.verb !== 'Walk on' && (o.url || o.phone || o.email)) ?? undefined
+}
+
+export function priceText(p: Price): string {
+  if (p.kind === 'free') return 'Free'
+  if (p.kind === 'unpublished') return 'Price not published'
+  if (p.min === 0 && p.max) return `Free–$${p.max}/hr`
+  if (p.max && p.max !== p.min) return `$${p.min}–${p.max}/hr`
+  return `$${p.min}/hr`
+}
+
+/** Compact price for the list: "Free", "$15/hr", "From $79", or "" */
+export function listPrice(v: Venue, d: Date): { text: string; permit: boolean } {
+  const usable = v.booking.filter((o) => optionOpen(v, o, d))
+  const pool = usable.length ? usable : v.booking
+  const priced = pool.filter((o) => o.price.kind !== 'unpublished')
+  if (!priced.length) return { text: '', permit: false }
+  const best = priced.reduce((a, b) => (minOf(a.price) <= minOf(b.price) ? a : b))
+  const p = best.price
+  if (p.kind === 'free' || (p.kind === 'hourly' && p.min === 0)) return { text: 'Free', permit: !!best.permit }
+  if (p.kind === 'hourly' && (!p.max || p.max === p.min)) return { text: `$${p.min}/hr`, permit: !!best.permit }
+  return { text: `From $${minOf(p)}`, permit: !!best.permit }
+}
+
+const minOf = (p: Price) => (p.kind === 'hourly' ? p.min : p.kind === 'free' ? 0 : Infinity)
+
+export function isReservable(v: Venue): boolean {
+  return v.booking.some((o) => o.verb !== 'Walk on')
+}

@@ -1,34 +1,103 @@
-import type { BookingOption, RateTable, Venue } from '../lib/types'
+import type { BookingOption, RateTable, SurfaceType, Venue } from '../lib/types'
 import { AMENITY_LABEL, SURFACE_INFO, lineStyle } from '../lib/info'
-import { columns, fmtTime, inSeason, ruleAt } from '../lib/rates'
+import { columns, fmtTime, ruleAt, tableInSeason } from '../lib/rates'
+import { fmtSeason, optionOpen, primaryOption, priceText, venueStatus } from '../lib/status'
+import type { SheetKind } from './InfoSheets'
 import { VenueIcon } from './VenueIcon'
 
-const SETTING = { indoor: 'Indoor', outdoor: 'Outdoor', both: 'Indoor + outdoor' } as const
+const SETTING = { indoor: 'Indoor', outdoor: 'Outdoor', both: 'In + out' } as const
 
-const METHOD_LABEL: Record<BookingOption['method'], string> = {
-  online: 'Book online',
-  app: 'Get the app',
-  phone: 'Call',
-  email: 'Email',
-  form: 'Request online',
-  'walk-on': 'Permit info',
+const tel = (phone: string) => `tel:${phone.replace(/\D/g, '').slice(0, 10)}`
+
+/** "From 6:30am" → ["6:30am", "Opens"], "7am–10pm" → ["7am", "to 10pm"] */
+function hoursFact(h?: string): [string, string] {
+  if (!h) return ['—', 'Hours']
+  const [from, to] = h.split('–')
+  if (!to) return [h.replace(/^From /, ''), 'Opens']
+  return [from, `to ${to.split(',')[0]}`]
 }
 
-function priceLabel(b: BookingOption): string | undefined {
-  if (b.priceMin === undefined) return undefined
-  if (b.priceMax === 0) return 'Free'
-  if (b.priceMin === b.priceMax) return `$${b.priceMin}/hr`
-  return `$${b.priceMin}–${b.priceMax}/hr`
+function surfaceFact(v: Venue): [string, string] {
+  const types = [...new Set((v.surfaces ?? []).map((s) => s.type))]
+  if (!types.length) return ['—', 'Surface']
+  const first = SURFACE_INFO[types[0]].label
+  const [main, ...rest] = first.split(' ')
+  if (types.length > 1) return [main === 'Green' || main === 'Red' ? 'Clay' : main, `+ ${SURFACE_INFO[types[1]].label.toLowerCase()}`]
+  return rest.length ? [rest.join(' ').replace(/^clay$/, 'Clay'), main] : [first, 'Surface']
+}
+
+interface Action {
+  text: string
+  href: string
+  external?: boolean
+}
+
+/** Buttons for one way of booking: the main action first */
+function actionsFor(o: BookingOption): Action[] {
+  const out: Action[] = []
+  const phone = o.phone?.replace(/ ext\..*/, '')
+  const isCall = o.verb === 'Call' || o.verb === 'Call or sign up in person'
+  if (isCall && o.phone) out.push({ text: `Call ${phone}`, href: tel(o.phone) })
+  if (o.email) out.push({ text: o.cta ?? 'Email', href: `mailto:${o.email}` })
+  if (o.url) out.push({ text: isCall ? 'See open times' : (o.cta ?? 'Open'), href: o.url, external: true })
+  if (!isCall && o.phone) out.push({ text: 'Call', href: tel(o.phone) })
+  // main action goes first: the website for online options, the phone for calls
+  if (!isCall && o.url) out.sort((x) => (x.external ? -1 : 1))
+  return out
+}
+
+function Option({ o, primary, open }: { o: BookingOption; primary: boolean; open: boolean }) {
+  const priceUnconfirmed = o.price.kind !== 'unpublished' && o.price.unconfirmed
+  const actions = actionsFor(o)
+  return (
+    <li className={`option${primary ? ' primary' : ''}${open ? '' : ' later'}`}>
+      {primary && <div className="eyebrow">Best way to book</div>}
+      <div className="opt-head">
+        <div>
+          <strong>{o.verb}</strong>
+          {o.service && <span className="muted"> · {o.service}</span>}
+        </div>
+        <span className="price">
+          {priceText(o.price)}
+          {priceUnconfirmed && <span className="badge gray">Unconfirmed</span>}
+        </span>
+      </div>
+      {!open && o.season && <p className="when">Only {fmtSeason(o.season)}</p>}
+      {o.rules.length > 0 && (
+        <ul className="rules">
+          {o.rules.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      )}
+      {actions.length > 0 && (
+        <div className="actions">
+          {actions.map((a, i) => (
+            <a
+              key={a.text}
+              className={`btn${primary && i === 0 ? ' primary' : ''}`}
+              href={a.href}
+              target={a.external ? '_blank' : undefined}
+              rel="noreferrer"
+            >
+              {a.text}
+            </a>
+          ))}
+        </div>
+      )}
+      {o.availability === 'nycparks' && <p className="fine">Live open times coming in the spring</p>}
+    </li>
+  )
 }
 
 function RateMatrix({ table, now }: { table: RateTable; now: Date }) {
-  const live = inSeason(table, now)
+  const live = tableInSeason(table, now)
   const current = live ? ruleAt(table, now) : undefined
   return (
-    <div className="rates">
+    <div className={`rates${live ? '' : ' later'}`}>
       <div className="rates-head">
         <strong>{table.label}</strong>
-        {!live && <span className="muted">Not in season</span>}
+        {table.season && <span className="muted">{fmtSeason(table.season)}</span>}
       </div>
       <div className="rates-cols">
         {columns(table).map((col) => (
@@ -45,162 +114,186 @@ function RateMatrix({ table, now }: { table: RateTable; now: Date }) {
           </div>
         ))}
       </div>
-      {current && <p className="fine">Highlighted: the rate right now.</p>}
     </div>
   )
 }
 
-export function VenueDetail({ venue: v, onClose, now }: { venue: Venue; onClose: () => void; now: Date }) {
+export function VenueDetail({
+  venue: v,
+  onClose,
+  now,
+  openSheet,
+}: {
+  venue: Venue
+  onClose: () => void
+  now: Date
+  openSheet: (s: SheetKind) => void
+}) {
+  const status = venueStatus(v, now)
+  const primary = primaryOption(v, now)
+  const ordered = [...v.booking].sort((a, b) => Number(b === primary) - Number(a === primary) || Number(optionOpen(v, b, now)) - Number(optionOpen(v, a, now)))
+  const needsPermit = v.booking.some((o) => o.permit)
   const surfaceTypes = [...new Set((v.surfaces ?? []).map((s) => s.type))]
+  const hasNow = v.rates?.some((t) => tableInSeason(t, now) && ruleAt(t, now))
+  const facts: [string, string][] = [
+    [v.courts ? String(v.courts) : '—', 'Courts'],
+    surfaceFact(v),
+    [SETTING[v.setting], 'Setting'],
+    hoursFact(v.hours),
+  ]
+
   return (
     <article className="detail">
       <header className="detail-head" style={{ ['--c' as string]: v.color }}>
-        <VenueIcon venue={v} size={44} />
+        <VenueIcon venue={v} size={48} />
         <div className="detail-title">
           <h2>{v.name}</h2>
-          <p className="muted">
+          <p className="place">
             {v.neighborhood} · {v.kind === 'public' ? 'Public' : 'Club'}
           </p>
+          <span className={`badge ${status.tone}`}>{status.label}</span>
         </div>
         <button className="close" onClick={onClose} aria-label="Close">
           ×
         </button>
       </header>
 
-      {v.statusNote && <p className={`status status-${v.status}`}>{v.statusNote}</p>}
+      <div className="detail-body">
+        <p className="tagline">{v.tagline}</p>
 
-      <dl className="facts">
-        <div>
-          <dt>Courts</dt>
-          <dd>{v.courts ?? '?'}</dd>
-        </div>
-        <div>
-          <dt>Setting</dt>
-          <dd>{SETTING[v.setting]}</dd>
-        </div>
-        {v.hours && (
-          <div className="wide">
-            <dt>Hours</dt>
-            <dd>{v.hours}</dd>
+        {!status.open && v.offSeason && v.season && (
+          <div className="notice">
+            <strong>Off-season</strong> {v.offSeason}. Back {fmtSeason(v.season).split(' – ')[0].replace('~', 'around ')}.
           </div>
         )}
-      </dl>
 
-      {v.notes && <p className="lede">{v.notes}</p>}
-
-      <section>
-        <h3>Book</h3>
-        <ul className="options">
-          {v.booking.map((b, i) => (
-            <li key={i}>
-              <div className="opt-head">
-                <strong>{b.label}</strong>
-                {priceLabel(b) && <span className="price">{priceLabel(b)}</span>}
-              </div>
-              {b.priceNote && <p className="muted">{b.priceNote}</p>}
-              {(b.window || b.season) && <p className="muted">{[b.window, b.season].filter(Boolean).join(' · ')}</p>}
-              {b.notes && <p className="muted">{b.notes}</p>}
-              <div className="actions">
-                {b.url && (
-                  <a className="btn" href={b.url} target="_blank" rel="noreferrer">
-                    {METHOD_LABEL[b.method]} →
-                  </a>
-                )}
-                {b.phone && <a href={`tel:${b.phone.replace(/\D/g, '').slice(0, 10)}`}>{b.phone}</a>}
-                {b.availability === 'nycparks' && <span className="tag">Live availability soon</span>}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {v.rates && v.rates.length > 0 && (
-        <section>
-          <h3>Prices per court-hour</h3>
-          {v.rates.map((t) => (
-            <RateMatrix key={t.label} table={t} now={now} />
-          ))}
-          <p className="fine">Source: {v.rates[0].source} ({v.rates[0].asOf}). Check with the club before booking.</p>
-        </section>
-      )}
-
-      {surfaceTypes.length > 0 && (
-        <section>
-          <h3>Surface</h3>
-          <ul className="surfaces">
-            {surfaceTypes.map((t) => {
-              const info = SURFACE_INFO[t]
-              const parts = (v.surfaces ?? []).filter((s) => s.type === t)
-              const count = parts.reduce((n, s) => n + (s.count ?? 0), 0)
-              const indoor = parts.some((s) => s.indoor)
-              return (
-                <li key={t}>
-                  <span className="swatch" style={{ background: info.color }} />
-                  <div>
-                    <strong>
-                      {info.label}
-                      {count ? ` · ${count}` : ''}
-                      {indoor ? ' · indoor' : ''}
-                    </strong>
-                    <p className="muted">{info.blurb}</p>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      )}
-
-      {v.amenities && v.amenities.length > 0 && (
-        <section>
-          <h3>Features</h3>
-          <ul className="pills">
-            {v.amenities.map((a) => (
-              <li key={a}>{AMENITY_LABEL[a]}</li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section>
-        <h3>Getting there</h3>
-        <p>{v.address}</p>
-        {v.transit?.map((t, i) => (
-          <div key={i} className="transit">
-            <span className="bullets">
-              {t.lines.map((l) => {
-                const s = lineStyle(l)
-                return (
-                  <span key={l} className={`bullet${s.bus ? ' bus' : ''}`} style={{ background: s.bg, color: s.fg }}>
-                    {l}
-                  </span>
-                )
-              })}
-            </span>
-            <span>
-              {t.station}
-              {t.walkMin ? <span className="muted"> · ~{t.walkMin} min walk</span> : null}
-            </span>
+        {v.headsUp?.map((h) => (
+          <div key={h.text} className={`heads-up ${h.kind}`}>
+            <strong>{h.kind === 'caution' ? 'Heads-up' : 'Rule'}</strong>
+            <span>{h.text}</span>
           </div>
         ))}
-        <a
-          className="maplink"
-          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${v.name}, ${v.address}, New York`)}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Directions →
-        </a>
-        {v.website && (
-          <a className="maplink" href={v.website} target="_blank" rel="noreferrer">
-            Venue website →
-          </a>
-        )}
-      </section>
 
-      <p className="fine">
-        {v.coordsVerified ? '' : 'Pin location is approximate. '}Walk times are estimates. Info compiled Dec 2026.
-      </p>
+        <dl className="facts">
+          {facts.map(([value, label]) => (
+            <div key={label}>
+              <dd>{value}</dd>
+              <dt>{label}</dt>
+            </div>
+          ))}
+        </dl>
+
+        <section>
+          <h3>How to book</h3>
+          <ul className="options">
+            {ordered.map((o) => (
+              <Option key={`${o.verb}-${o.service}`} o={o} primary={o === primary} open={optionOpen(v, o, now)} />
+            ))}
+          </ul>
+          {needsPermit && (
+            <button className="permit-link" onClick={() => openSheet({ kind: 'permit' })}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="2" />
+                <path d="M8 8h8M8 12h8M8 16h5" />
+              </svg>
+              <span>
+                City courts need an NYC Parks permit. <strong>What it costs</strong>
+              </span>
+            </button>
+          )}
+        </section>
+
+        {v.season && (
+          <section>
+            <h3>Season</h3>
+            <div className="row-line">
+              <span>Outdoor courts open</span>
+              <strong>{fmtSeason(v.season)}</strong>
+            </div>
+            {v.season.verified === false && <p className="fine">Dates to be confirmed for 2027</p>}
+          </section>
+        )}
+
+        {v.rates?.length ? (
+          <section>
+            <h3>Prices per court-hour</h3>
+            {v.rates.map((t) => (
+              <RateMatrix key={t.label} table={t} now={now} />
+            ))}
+            {hasNow && (
+              <p className="fine">
+                <span className="now-key" /> The price right now
+              </p>
+            )}
+          </section>
+        ) : null}
+
+        <section>
+          <h3>Courts</h3>
+          <div className="chips-wrap">
+            {surfaceTypes.map((t: SurfaceType) => {
+              const count = (v.surfaces ?? []).filter((s) => s.type === t).reduce((n, s) => n + (s.count ?? 0), 0)
+              return (
+                <button key={t} className="surface-chip" onClick={() => openSheet({ kind: 'glossary', focus: t })}>
+                  <span className="swatch" style={{ background: SURFACE_INFO[t].color }} />
+                  {SURFACE_INFO[t].label}
+                  {count ? ` · ${count}` : ''}
+                </button>
+              )
+            })}
+            {v.amenities?.map((a) => (
+              <span key={a} className="feature-chip">
+                {AMENITY_LABEL[a]}
+              </span>
+            ))}
+            {!surfaceTypes.length && !v.amenities?.length && <span className="muted">Surface not known yet</span>}
+          </div>
+          {surfaceTypes.length > 0 && <p className="fine">Tap a surface to see how it plays</p>}
+        </section>
+
+        <section>
+          <h3>Getting there</h3>
+          <p className="address">{v.address}</p>
+          {v.transit?.map((t, i) => (
+            <div key={i} className="transit">
+              <span className="bullets">
+                {t.lines.map((l) => {
+                  const s = lineStyle(l)
+                  return (
+                    <span key={l} className={`bullet${s.bus ? ' bus' : ''}`} style={{ background: s.bg, color: s.fg }}>
+                      {l}
+                    </span>
+                  )
+                })}
+              </span>
+              <span className="station">{t.station}</span>
+              {t.walkMin ? <span className="muted walk">{t.walkMin} min walk</span> : null}
+            </div>
+          ))}
+          <div className="btn-row">
+            <a
+              className="btn"
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${v.name}, ${v.address}, New York`)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Directions
+            </a>
+            {v.website && (
+              <a className="btn" href={v.website} target="_blank" rel="noreferrer">
+                Website
+              </a>
+            )}
+          </div>
+        </section>
+
+        <footer className="source">
+          {v.source} ·{' '}
+          <button className="link" onClick={() => openSheet({ kind: 'about' })}>
+            About this info
+          </button>
+        </footer>
+      </div>
     </article>
   )
 }

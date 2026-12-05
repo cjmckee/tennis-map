@@ -21,6 +21,17 @@ Interactive map of NYC showing every publicly bookable tennis court. Users searc
 - **Ratings/comments (proposed, not built):** no login. Cloudflare Worker + D1 + Turnstile. Store venue, aspect ratings, optional comment, optional typed display name, random device ID (so people can edit/delete their own posts). Never store emails, passwords or raw IPs; rate limiting uses a scrambled IP that is re-scrambled daily. Moderation: report button + manual delete. Fallback if abused: shared friend code to post.
 - **Expected availability:** build from alec-hue/nyc-tennis-courts history (1,204 copies, Jun 21 – Nov 11 2026; Central Park, Riverside 96/119 all season; SPORTIME 9 and Sutton East 13 until early Sept). Credit them.
 
+## UI review decisions (2026-12-04, late)
+- UI review canvas: https://claude.ai/artifact/BH8k55RdmVHeCMNTTgE3bA (findings, content system, copy rewrite, phone mockups).
+- Taglines: a little playful is fine. All 20 venues show by default (no filter on). One recommended booking option per venue as the only solid button. Surface explainers live in a pop-up glossary.
+- Copy rules: no semicolons, plain words, one fact in one place, phrases without periods (only taglines are sentences).
+
+## Seasons (important, to confirm per location)
+- The NYC Parks permit IS the outdoor season (roughly early April to late November, exact dates TBD). Outside it, permit courts are not available at permit prices.
+- Off-season, outdoor courts either close (e.g. Central Park is closed now) or get bubbled and run privately at club prices (e.g. Sutton East, SPORTIME).
+- Data model: each venue has a season (dates, approx/verified flags); each booking option can be limited to a season. Status ("Open", "Opens Apr 1", "Closed until Mar 1") is computed from today's date, never typed.
+- TODO: confirm season dates and off-season behavior for every location (NYC Parks sites, Riverbank, Octagon, concessions' bubble dates).
+
 ## Architecture (static site + scheduled scraping)
 GitHub Pages serves only static files, and the browser can't call booking sites directly (CORS), so scraping runs in GitHub Actions and publishes JSON the front end reads.
 - **Front end:** TypeScript, Vite + React + MapLibre GL (OpenFreeMap tiles, no API key). Deployed to Pages via Actions.
@@ -89,3 +100,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-04 (later):** Repo pushed to `cjmckee/tennis-map`. Full venue list compiled and on the map. Waiting on Pages to be enabled.
 - **2026-12-04 (later):** Preview artifact published; map fits all venues; artifact build mode added. Browser checks of Sutton East / Vanderbilt / RIOC still pending (no browser reachable; WebFetch can't run their JS).
 - **2026-12-04 (evening):** Venue details built: per-venue icons/colors, surfaces with explainers, features, subway lines with walk estimates, structured price tables (SPORTIME, RI Racquet Club, Manhattan Plaza, Vanderbilt, Columbia), desktop side panel + mobile bottom sheet, search box, Clay filter. Preview artifact republished. Repo made public by Cody.
+- **2026-12-04 (night):** UI review shipped. New data model (tagline, heads-ups, seasons on venues and booking options, verb + service booking with rule lists, computed status), all 20 venues' copy rewritten (no semicolons, plain words, a little playful), fixed card skeleton with one solid button, permit/glossary/about pop-ups, list rows with status badges and '+ permit', filters off by default with Clear, pin spreading and zoom labels, Sutton East call fixed. Next: confirm season dates per location, then the 'when and how much' time picker.
