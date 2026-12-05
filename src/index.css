@@ -325,3 +325,7 @@ a { color: var(--accent); }
 .ys-cells span { font-size: 13px; color: var(--muted); }
 .ys-how, .ys-closed { margin: 0; font-size: 15px; color: var(--ink-2); }
 .your-slot .actions .btn.primary { flex: 1 1 100%; }
+
+/* Rough location dot for "Closest" */
+.you-dot { width: 18px; height: 18px; border-radius: 50%; background: #1c7ed6; border: 3px solid #fff; box-shadow: 0 0 0 8px rgb(28 126 214 / 0.18), 0 1px 4px rgb(0 0 0 / 0.3); }
+.miles { color: #1c1f1a; font-weight: 600; }

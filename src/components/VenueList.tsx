@@ -3,6 +3,7 @@ import { SURFACE_INFO } from '../lib/info'
 import { listPrice, venueStatus } from '../lib/status'
 import type { SlotResult } from '../lib/slot'
 import { VenueIcon } from './VenueIcon'
+import { fmtMiles } from '../lib/geo'
 
 export interface ListItem {
   venue: Venue
@@ -23,7 +24,7 @@ function surfaceSummary(v: Venue): string {
 
 export const money = (n: number) => (n === 0 ? 'Free' : `$${Number.isInteger(n) ? n : n.toFixed(2).replace(/\.00$/, '')}`)
 
-function Row({ venue: v, result, now }: ListItem & { now: Date }) {
+function Row({ venue: v, result, now, miles }: ListItem & { now: Date; miles?: number }) {
   let price: string
   let permit = false
   let badge: { text: string; tone: string }
@@ -49,6 +50,7 @@ function Row({ venue: v, result, now }: ListItem & { now: Date }) {
       </span>
       <span className="vrow-line">
         <span className="muted ellipsis">
+          {miles !== undefined && <span className="miles">{fmtMiles(miles)} · </span>}
           {v.neighborhood} · {surfaceSummary(v)}
         </span>
         <span className={`badge sm ${badge.tone}`}>{badge.text}</span>
@@ -58,7 +60,17 @@ function Row({ venue: v, result, now }: ListItem & { now: Date }) {
   )
 }
 
-export function VenueList({ sections, now, onPick }: { sections: ListSection[]; now: Date; onPick: (v: Venue) => void }) {
+export function VenueList({
+  sections,
+  now,
+  onPick,
+  distances,
+}: {
+  sections: ListSection[]
+  now: Date
+  onPick: (v: Venue) => void
+  distances?: Map<string, number>
+}) {
   if (!sections.some((s) => s.items.length)) return <p className="empty">No venues match these filters.</p>
   return (
     <div className="vlist">
@@ -78,7 +90,7 @@ export function VenueList({ sections, now, onPick }: { sections: ListSection[]; 
                   <li key={it.venue.id}>
                     <button className="vrow" onClick={() => onPick(it.venue)}>
                       <VenueIcon venue={it.venue} size={38} dim={dim} />
-                      <Row {...it} now={now} />
+                      <Row {...it} now={now} miles={distances?.get(it.venue.id)} />
                     </button>
                   </li>
                 )

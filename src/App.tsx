@@ -14,9 +14,10 @@ import { evaluateSlot, fmtSlot as fmtSlotSafe, VERDICT_GROUP, VERDICT_ORDER, typ
 import { fromSearch, slotFor, toSearch, whenLabel, type When } from './lib/when'
 import type { ListSection } from './components/VenueList'
 import { money } from './components/VenueList'
+import { milesBetween, roughLocation, roughen, type Origin } from './lib/geo'
 
 type Filter = 'reserve' | 'indoor' | 'clay' | 'public' | 'private'
-type Sort = 'price' | 'name'
+type Sort = 'price' | 'distance'
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'reserve', label: 'Can reserve' },
@@ -73,6 +74,29 @@ export default function App() {
   const [sheet, setSheet] = useState<SheetKind | null>(null)
   const [mapReady, setMapReady] = useState(false)
   const [sort, setSort] = useState<Sort>('price')
+  // Rough location for "Closest". Kept in memory only, never saved or sent anywhere.
+  const [origin, setOrigin] = useState<Origin | null>(null)
+  const [locating, setLocating] = useState(false)
+  const youMarker = useRef<maplibregl.Marker | null>(null)
+
+  const chooseSort = (next: Sort) => {
+    setSort(next)
+    if (next !== 'distance' || origin || locating) return
+    setLocating(true)
+    roughLocation().then((loc) => {
+      if (loc) setOrigin({ ...loc, source: 'you' })
+      else {
+        const c = mapRef.current?.getCenter()
+        setOrigin({ lat: roughen(c?.lat ?? 40.7831), lng: roughen(c?.lng ?? -73.9712), source: 'map' })
+      }
+      setLocating(false)
+    })
+  }
+  const distances = useMemo(() => {
+    const m = new Map<string, number>()
+    if (sort === 'distance' && origin) for (const v of venues) m.set(v.id, milesBetween(origin, v))
+    return m
+  }, [sort, origin])
   const [pickerOpen, setPickerOpen] = useState(false)
   const now = useMemo(() => new Date(), [])
   const [when, setWhen] = useState<When>(() => {
@@ -114,7 +138,10 @@ export default function App() {
       const p = listPrice(v, now).text
       return p === 'Free' ? 0 : Number(p.replace(/[^\d]/g, '')) || 9999
     }
-    const order = (a: Venue, b: Venue) => (sort === 'name' ? a.name.localeCompare(b.name) : priceOf(a) - priceOf(b) || a.name.localeCompare(b.name))
+    const order = (a: Venue, b: Venue) =>
+      sort === 'distance' && distances.size
+        ? distances.get(a.id)! - distances.get(b.id)!
+        : priceOf(a) - priceOf(b) || a.name.localeCompare(b.name)
     if (slot) {
       return VERDICT_ORDER.map((verdict) => ({
         label: VERDICT_GROUP[verdict],
@@ -130,7 +157,7 @@ export default function App() {
       { items: open.map((v) => ({ venue: v })) },
       { label: 'Closed now', items: shut.map((v) => ({ venue: v })) },
     ]
-  }, [visible, results, slot, sort, now])
+  }, [visible, results, slot, sort, distances, now])
 
   const bookableCount = useMemo(() => [...results.values()].filter((r) => r.verdict === 'book').length, [results])
 
@@ -190,6 +217,18 @@ export default function App() {
       pin.style.zIndex = selected?.id === id ? '5' : ''
     }
   }, [visible, selected, mapReady, results, now])
+
+  // A soft dot for the person's rough location (not for the map-center fallback)
+  useEffect(() => {
+    youMarker.current?.remove()
+    youMarker.current = null
+    const map = mapRef.current
+    if (!map || !origin || origin.source !== 'you' || sort !== 'distance') return
+    const el = document.createElement('div')
+    el.className = 'you-dot'
+    el.setAttribute('aria-label', 'Your rough location')
+    youMarker.current = new maplibregl.Marker({ element: el }).setLngLat([origin.lng, origin.lat]).addTo(map)
+  }, [origin, sort, mapReady])
 
   // Start each venue (or the list) at the top of the panel
   useEffect(() => {
@@ -309,9 +348,14 @@ export default function App() {
                 <div className="list-head">
                   <button className="list-title" aria-expanded={sheetOpen}>
                     <strong>{slot ? fmtSlotSafe(slot) : visible.length === venues.length ? `${venues.length} venues` : `${visible.length} of ${venues.length} venues`}</strong>
-                    {slot && (
+                    {(slot || sort === 'distance') && (
                       <span className="muted">
-                        {visible.length} venues · {slot.players} players
+                        {[
+                          slot && `${visible.length} venues · ${slot.players} players`,
+                          sort === 'distance' && (locating ? 'Finding you…' : origin?.source === 'map' ? 'From the map center' : null),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </span>
                     )}
                   </button>
@@ -320,9 +364,9 @@ export default function App() {
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5" />
                     </svg>
-                    <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort venues">
+                    <select value={sort} onChange={(e) => chooseSort(e.target.value as Sort)} aria-label="Sort venues">
                       <option value="price">Cheapest</option>
-                      <option value="name">A–Z</option>
+                      <option value="distance">Closest</option>
                     </select>
                   </label>
                 </div>
@@ -337,7 +381,7 @@ export default function App() {
                   aria-label="Search venues"
                 />
               </div>
-              <VenueList sections={sections} now={now} onPick={setSelected} />
+              <VenueList sections={sections} now={now} onPick={setSelected} distances={distances} />
             </>
           )}
         </aside>
