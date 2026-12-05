@@ -115,7 +115,7 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - Weather: Open-Meteo hourly forecast for one midtown point, fetched in the browser once per hour (no key, no backend). Outdoor venues only: snow on the ground, snow or rain likely, below freezing, cold, windy. Logic in `src/lib/weather.ts` with tests. May not load inside the claude.ai preview if outside requests are blocked there.
 
 ## Boroughs and CatchCorner (2026-12-05)
-- Borough is a tag on every card and list row, and the first filter group (OR between boroughs, remembered on the device, map frames the chosen boroughs).
+- Borough filter (Cody's feedback): a multi-select dropdown pill next to "Any time", Manhattan selected by default, "All boroughs" option, remembered on the device, map frames the chosen boroughs. Not separate chips. List rows put the borough tag and surface tags on their own line under the neighborhood.
 - CatchCorner: the embedded facility page loads open times from `POST /api/client/listings/filter/rental/quick-view/20?start=…&end=…` with body `{arenaList:[<arenaId>], listingType:'facility-rentals', sportType:'Tennis', …}`. Arena ids: Cunningham 1253, Stadium 942 (others by seo name). The request carries a rotating anti-bot header (`X-CC-Check`) and the page loads a CAPTCHA, so calling it from our site would mean working around their bot protection. Not doing that. Options instead: link out (current), embed their own facility widget in the card if they allow framing, or ask CatchCorner for access.
 
 ## Open questions
@@ -136,3 +136,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-05:** Cody's corrections: Riverside 96 closed in winter (119 open), Frederick Johnson open, Inwood Hill closed until 2028.
 - **2026-12-05:** Data standard (DATA.md + data-quality test). 7 outer-borough indoor venues, 3 last pins verified (Octagon, Hudson River Park, Sutton East). Weather flags via Open-Meteo. 24 venues, 53 tests.
 - **2026-12-05:** Borough tags and filter. CatchCorner API is bot-protected, so no direct reads (see section).
+- **2026-12-05:** Borough filter is now a dropdown (Manhattan default). Borough + surface tags on their own row line. Fixed list rows overflowing sideways.

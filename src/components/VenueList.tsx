@@ -16,11 +16,11 @@ export interface ListSection {
   items: ListItem[]
 }
 
-function surfaceSummary(v: Venue): string {
+/** Surface tags for a row. With no surface on record, say indoor/outdoor instead. */
+function surfaceTags(v: Venue): { label: string; color?: string }[] {
   const types = [...new Set((v.surfaces ?? []).map((s) => s.type))]
-  if (!types.length) return v.setting === 'indoor' ? 'Indoor' : v.setting === 'both' ? 'Indoor + outdoor' : 'Outdoor'
-  const names = types.map((t) => SURFACE_INFO[t].label)
-  return names.length > 1 ? `${names[0]} + ${names[1].toLowerCase()}` : names[0]
+  if (!types.length) return [{ label: v.setting === 'indoor' ? 'Indoor' : v.setting === 'both' ? 'Indoor + outdoor' : 'Outdoor' }]
+  return types.map((t) => ({ label: SURFACE_INFO[t].label, color: SURFACE_INFO[t].color }))
 }
 
 export const money = (n: number) => (n === 0 ? 'Free' : `$${Number.isInteger(n) ? n : n.toFixed(2).replace(/\.00$/, '')}`)
@@ -52,9 +52,17 @@ function Row({ venue: v, result, now, miles, wx }: ListItem & { now: Date; miles
       <span className="vrow-line">
         <span className="muted ellipsis">
           {miles !== undefined && <span className="miles">{fmtMiles(miles)} · </span>}
-          <span className="tag sm">{v.borough}</span> {v.neighborhood} · {surfaceSummary(v)}
+          {v.neighborhood}
         </span>
         <span className={`badge sm ${badge.tone}`}>{badge.text}</span>
+      </span>
+      <span className="vrow-tags">
+        <span className="tag sm">{v.borough}</span>
+        {surfaceTags(v).map((t) => (
+          <span key={t.label} className="tag sm surface" style={t.color ? { ['--sc' as string]: t.color } : undefined}>
+            {t.label}
+          </span>
+        ))}
       </span>
       {permit && <span className="vrow-permit">+ permit</span>}
       {wx && wx.tone !== 'ok' && <span className={`vrow-weather ${wx.tone}`}>{wx.flags.join(' · ')}</span>}

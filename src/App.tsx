@@ -11,6 +11,7 @@ import { VenueList } from './components/VenueList'
 import { loadForecast, type Forecast } from './lib/weather'
 import { InfoSheet, type SheetKind } from './components/InfoSheets'
 import { WhenPicker } from './components/WhenPicker'
+import { BoroughPicker, boroughLabel } from './components/BoroughPicker'
 import { evaluateSlot, fmtSlot as fmtSlotSafe, VERDICT_GROUP, VERDICT_ORDER, type SlotResult } from './lib/slot'
 import { fromSearch, slotFor, toSearch, whenLabel, type When } from './lib/when'
 import type { ListSection } from './components/VenueList'
@@ -80,16 +81,23 @@ export default function App() {
   // Which boroughs are reasonable for you. Remembered on this device only.
   const [boroughs, setBoroughs] = useState<Set<Borough>>(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('tm.boroughs') ?? '[]') as Borough[]
-      return new Set(saved.filter((b) => BOROUGHS.includes(b)))
+      const saved = localStorage.getItem('tm.boroughs')
+      // Manhattan by default. An empty saved list means "all boroughs".
+      if (saved === null) return new Set<Borough>(['Manhattan'])
+      return new Set((JSON.parse(saved) as Borough[]).filter((b) => BOROUGHS.includes(b)))
     } catch {
-      return new Set()
+      return new Set<Borough>(['Manhattan'])
     }
   })
+  const [boroughOpen, setBoroughOpen] = useState<{ left?: number } | null>(null)
+  const boroughCounts = useMemo(() => {
+    const m = new Map<Borough, number>()
+    for (const v of venues) m.set(v.borough, (m.get(v.borough) ?? 0) + 1)
+    return m
+  }, [])
   useEffect(() => {
     try {
-      if (boroughs.size) localStorage.setItem('tm.boroughs', JSON.stringify([...boroughs]))
-      else localStorage.removeItem('tm.boroughs')
+      localStorage.setItem('tm.boroughs', JSON.stringify([...boroughs]))
     } catch {
       /* storage unavailable: keep it in memory */
     }
@@ -280,11 +288,11 @@ export default function App() {
     })
   }, [selected])
 
-  // Frame the chosen boroughs (or Manhattan, the default view) when the borough filter changes
+  // Frame the chosen boroughs when the borough filter changes
   useEffect(() => {
     const map = mapRef.current
     if (!map || !mapReady) return
-    const pick = venues.filter((v) => (boroughs.size ? boroughs.has(v.borough) : v.borough === 'Manhattan'))
+    const pick = venues.filter((v) => !boroughs.size || boroughs.has(v.borough))
     if (!pick.length) return
     const bounds = new maplibregl.LngLatBounds()
     for (const v of pick) bounds.extend([v.lng, v.lat])
@@ -292,14 +300,6 @@ export default function App() {
     const h = map.getContainer().clientHeight
     map.fitBounds(bounds, { padding: wide ? 48 : { top: 48, left: 32, right: 32, bottom: h * 0.4 }, maxZoom: 14, duration: 600 })
   }, [boroughs, mapReady])
-
-  const toggleBorough = (b: Borough) =>
-    setBoroughs((prev) => {
-      const next = new Set(prev)
-      if (next.has(b)) next.delete(b)
-      else next.add(b)
-      return next
-    })
 
   const toggle = (f: Filter) =>
     setActive((prev) => {
@@ -349,28 +349,30 @@ export default function App() {
               </button>
             </div>
           )}
+          <button
+            className="when-pill borough-pill"
+            aria-haspopup="dialog"
+            onClick={(e) => {
+              const wide = window.matchMedia('(min-width: 900px)').matches
+              setBoroughOpen({ left: wide ? e.currentTarget.getBoundingClientRect().left : undefined })
+            }}
+          >
+            <PinIcon />
+            <span className="ellipsis">{boroughLabel(boroughs, BOROUGHS)}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
           <span className="divider" aria-hidden="true" />
         <div className="chips-scroll">
           <div className="chips" role="group" aria-label="Filters">
-            {BOROUGHS.map((b) => (
-              <button key={b} className={`chip borough${boroughs.has(b) ? ' on' : ''}`} aria-pressed={boroughs.has(b)} onClick={() => toggleBorough(b)}>
-                {b}
-              </button>
-            ))}
-            <span className="divider" aria-hidden="true" />
             {FILTERS.map((f) => (
               <button key={f.id} className={`chip${active.has(f.id) ? ' on' : ''}`} aria-pressed={active.has(f.id)} onClick={() => toggle(f.id)}>
                 {f.label}
               </button>
             ))}
-            {(active.size > 0 || boroughs.size > 0) && (
-              <button
-                className="chip clear"
-                onClick={() => {
-                  setActive(new Set())
-                  setBoroughs(new Set())
-                }}
-              >
+            {active.size > 0 && (
+              <button className="chip clear" onClick={() => setActive(new Set())}>
                 Clear
               </button>
             )}
@@ -471,8 +473,27 @@ export default function App() {
         </div>
       </main>
       {sheet && <InfoSheet sheet={sheet} onClose={closeSheet} />}
+      {boroughOpen && (
+        <BoroughPicker
+          all={BOROUGHS}
+          counts={boroughCounts}
+          value={boroughs}
+          onChange={setBoroughs}
+          onClose={() => setBoroughOpen(null)}
+          left={boroughOpen.left}
+        />
+      )}
       {pickerOpen && <WhenPicker value={when} now={now} onChange={setWhen} onClose={closePicker} bookableCount={bookableCount} />}
     </div>
+  )
+}
+
+function PinIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
+      <circle cx="12" cy="10" r="2.3" />
+    </svg>
   )
 }
 
