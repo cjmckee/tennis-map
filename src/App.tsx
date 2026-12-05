@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { venues, isBookable, minPrice } from './data/venues'
 import type { Venue } from './lib/types'
-import { basemapStyle } from './lib/basemap'
+import { basemapStyle, fallbackStyle } from './lib/basemap'
 import { pinElement } from './components/VenueIcon'
 import { VenueDetail } from './components/VenueDetail'
 import { VenueList } from './components/VenueList'
@@ -63,6 +63,13 @@ export default function App() {
       map = new maplibregl.Map({ container: el, style, bounds, fitBoundsOptions: { padding: 48 }, attributionControl: { compact: true } })
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
       map.on('click', () => setSelected(null))
+      // If the tile style can't load, draw the bundled borough outlines instead of a blank map
+      let fellBack = false
+      map.on('error', () => {
+        if (fellBack || map?.isStyleLoaded()) return
+        fellBack = true
+        fallbackStyle().then((s) => map?.setStyle(s))
+      })
       mapRef.current = map
       for (const v of venues) {
         const pin = pinElement(v, () => setSelected(v))

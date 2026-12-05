@@ -9,8 +9,18 @@ const TILE_STYLE = 'https://tiles.openfreemap.org/styles/positron'
  * so draw the five boroughs from a bundled GeoJSON instead.
  */
 export async function basemapStyle(): Promise<string | StyleSpecification> {
-  if (import.meta.env.VITE_BASEMAP !== 'inline') return TILE_STYLE
+  if (import.meta.env.VITE_BASEMAP !== 'inline') {
+    // Have Vite emit MapLibre's worker as its own asset and point MapLibre at it
+    const workerUrl = (await import('maplibre-gl/dist/maplibre-gl-worker.mjs?url')).default
+    maplibregl.setWorkerUrl(workerUrl)
+    return TILE_STYLE
+  }
   await inlineWorker()
+  return fallbackStyle()
+}
+
+/** Bundled borough outlines: used for the artifact build and if the tile server fails. */
+export async function fallbackStyle(): Promise<StyleSpecification> {
   const boroughs = (await import('../data/boroughs.geojson?raw')).default
   return {
     version: 8,
