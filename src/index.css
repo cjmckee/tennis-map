@@ -65,9 +65,9 @@ a { color: var(--accent); }
 /* Header */
 .bar { display: flex; flex-direction: column; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--bg); z-index: 10; }
 .brand { display: flex; align-items: center; gap: 8px; }
-.logo { color: #c5d82b; background: var(--accent); border-radius: 50%; width: 30px; height: 30px; display: grid; place-items: center; flex: none; }
+.logo { width: 30px; height: 30px; display: grid; place-items: center; flex: none; }
+.logo svg { display: block; }
 .brand h1 { font-size: 17px; margin: 0; letter-spacing: -0.01em; }
-.sub { color: var(--muted); font-size: 15px; }
 .about { margin-left: auto; font-size: 15px; min-height: 36px; }
 .filter-row { display: flex; align-items: center; gap: 8px; margin-right: -16px; }
 .filter-row .divider { flex: none; width: 1px; height: 24px; background: var(--line); }

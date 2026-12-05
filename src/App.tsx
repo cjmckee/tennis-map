@@ -324,13 +324,22 @@ export default function App() {
       <header className="bar">
         <div className="brand">
           <span className="logo" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8" />
+            <svg viewBox="0 0 32 32" width="30" height="30">
+              <rect width="32" height="32" rx="8" fill="#1864ab" />
+              <circle cx="21" cy="12" r="6.5" fill="#d8f04a" />
+              <path d="M16.4 7.4c3 1.6 4.2 5.3 2.6 8.4M25.6 16.6c-3-1.6-4.2-5.3-2.6-8.4" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" />
+              <g fill="#1864ab" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
+                <path d="M5 26v-9h4.5v9z" />
+                <path d="M9.5 26V12.5l2.3-2.3 2.3 2.3V26z" />
+                <path d="M11.8 10.2V6.5" fill="none" />
+                <path d="M14.1 26v-6.5h4.4V26z" />
+                <path d="M18.5 26v-4h4v4z" />
+                <path d="M22.5 26v-6h4.5v6z" />
+                <path d="M3.5 26h25" fill="none" />
+              </g>
             </svg>
           </span>
-          <h1>tennis-map</h1>
-          <span className="sub">NYC</span>
+          <h1>NYC Tennis Map</h1>
           <button className="link about" onClick={() => setSheet({ kind: 'about' })}>
             About
           </button>
