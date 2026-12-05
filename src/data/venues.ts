@@ -488,6 +488,8 @@ export const venues: Venue[] = [
     setting: 'outdoor',
     // Surface: third-party guides only, confirmed by Cody Dec 2026
     surfaces: [{ type: 'hard', count: 6 }],
+    // Lights confirmed by Cody Dec 2026
+    amenities: ['lights'],
     transit: [{ station: 'Roosevelt Island', lines: ['F'], walkMin: 12 }],
     hours: '7am–10pm',
     openHours: daily('07:00', '22:00'),

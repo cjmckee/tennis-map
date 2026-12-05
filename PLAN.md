@@ -122,10 +122,9 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 
 ## Data gaps (2026-12-05 audit)
 - Filled from official sources: Prospect Park 9 Har-Tru + 2 hard (NYC Parks concession listing, Open Data). Cary Leeds hard courts, lit. SPORTIME 10 Har-Tru. Frederick Johnson 4 hard + 4 Mondo cushioned.
-- Settled by Cody (2026-12-05): NTC 12 indoor + 34 outdoor, Cunningham 10 under the bubble, Riverbank and Octagon hard. Sutton East prices from the club's posted rate sheet, McCarren from mccarrentennisnyc.com/adults.
+- Settled by Cody (2026-12-05): NTC 12 indoor + 34 outdoor, Cunningham 10 under the bubble, Riverbank and Octagon hard, Octagon has lights. Sutton East prices from the club's posted rate sheet, McCarren from mccarrentennisnyc.com/adults.
 - Still missing, with why:
   - Yorkville prices: skipped for now (closed until Mar 2027).
-  - Octagon lights: guides conflict.
   - Amenities for city parks: mostly unknown. Open Data's `field_lighted` misses known lit courts (e.g. Frederick Johnson), so it isn't used to mark courts unlit.
 
 ## Open questions
