@@ -46,12 +46,14 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - [x] NYC Parks reservation system deep dive → `research/nycparks-reservation-system.md`
 - [x] Public Manhattan courts → `research/manhattan-public-courts.md/.json` (13 locations, ~125–135 courts; coords mostly approximate)
 - [x] Private/indoor clubs with public hourly booking → `research/manhattan-private-bookable.md` (12 venues; nearly all login-gated)
-- [ ] Decide v1 venue list and data source per venue
+- [x] v1 venue list: 20 venues in `src/data/venues.ts` (readable copy in `VENUES.md`), each with booking options, prices, windows, seasons and availability source
 
 ### M1 — Repo, data model & static map
 - [x] Vite + React + MapLibre scaffold, Pages deploy workflow, venue/slot types, 6 seed pins.
-- [ ] Push to GitHub; enable Pages (Settings → Pages → Source: GitHub Actions).
-- [ ] Replace approximate coordinates with dataset values; add all researched venues; filters (indoor/outdoor, price, reservable vs walk-on).
+- [x] Pushed to GitHub. [ ] Cody: enable Pages (Settings → Pages → Source: GitHub Actions); build passes, deploy step fails until then.
+- [x] All researched venues on the map with filters (bookable, open this season, indoor, public/clubs), list view sorted by price, booking cards.
+- [ ] Replace approximate coordinates (only Riverbank verified) with dataset values or geocoding.
+- [ ] Verify in a browser: Sutton East calendar feed, Vanderbilt appfinder, RIOC CivicPermits calendar, Central Park/Sutton East NYC Parks ids (12/13).
 
 ### M2 — Availability ingestion
 - Scraper adapters (start with NYC Parks) → `Slot { venueId, court?, start, end, status, price, bookingUrl, fetchedAt }`.
@@ -72,3 +74,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 
 ## Status log
 - **2026-12-04:** Kicked off. Plan + decisions recorded. Court inventory research done. Scaffold built and committed locally. Repo `cjmckee/tennis-map` exists but Claude's GitHub app can't see it yet. NYC Parks research done (5 online sites, scrapeable HTML, datacenter-IP block). Private clubs research done: most venues login-gated; Sutton East calendar + Vanderbilt widget are the live-data candidates for winter.
+- **2026-12-04 (later):** Repo pushed to `cjmckee/tennis-map`. Full venue list compiled and on the map. Waiting on Pages to be enabled.
