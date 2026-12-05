@@ -9,11 +9,16 @@ import { pinElement } from './components/VenueIcon'
 import { VenueDetail } from './components/VenueDetail'
 import { VenueList } from './components/VenueList'
 import { InfoSheet, type SheetKind } from './components/InfoSheets'
+import { WhenPicker } from './components/WhenPicker'
+import { evaluateSlot, fmtSlot as fmtSlotSafe, VERDICT_GROUP, VERDICT_ORDER, type SlotResult } from './lib/slot'
+import { fromSearch, slotFor, toSearch, whenLabel, type When } from './lib/when'
+import type { ListSection } from './components/VenueList'
+import { money } from './components/VenueList'
 
-type Filter = 'reserve' | 'openNow' | 'indoor' | 'clay' | 'public' | 'private'
+type Filter = 'reserve' | 'indoor' | 'clay' | 'public' | 'private'
+type Sort = 'price' | 'name'
 
 const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'openNow', label: 'Open now' },
   { id: 'reserve', label: 'Can reserve' },
   { id: 'indoor', label: 'Indoor' },
   { id: 'clay', label: 'Clay' },
@@ -24,9 +29,8 @@ const FILTERS: { id: Filter; label: string }[] = [
 /** Show labels next to pins from this zoom level up */
 const LABEL_ZOOM = 13.3
 
-function matches(v: Venue, active: Set<Filter>, q: string, now: Date): boolean {
+function matches(v: Venue, active: Set<Filter>, q: string): boolean {
   if (active.has('reserve') && !isReservable(v)) return false
-  if (active.has('openNow') && !venueStatus(v, now).open) return false
   if (active.has('indoor') && v.setting === 'outdoor') return false
   if (active.has('clay') && !v.surfaces?.some((s) => s.type === 'red-clay' || s.type === 'har-tru')) return false
   if (active.has('public') !== active.has('private')) {
@@ -67,16 +71,67 @@ export default function App() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [sheet, setSheet] = useState<SheetKind | null>(null)
   const [mapReady, setMapReady] = useState(false)
+  const [sort, setSort] = useState<Sort>('price')
+  const [pickerOpen, setPickerOpen] = useState(false)
   const now = useMemo(() => new Date(), [])
-
-  const visible = useMemo(() => {
-    const rank = (v: Venue) => {
-      const p = listPrice(v, now).text
-      const n = p === 'Free' ? 0 : Number(p.replace(/[^\d]/g, '')) || 999
-      return (venueStatus(v, now).open ? 0 : 10000) + n
+  const [when, setWhen] = useState<When>(() => {
+    const fromUrl = fromSearch(window.location.search, now)
+    if (fromUrl) return fromUrl
+    try {
+      const saved = localStorage.getItem('tm.when')
+      if (saved) return fromSearch(saved, now) ?? { kind: 'any' }
+    } catch {
+      /* storage unavailable */
     }
-    return venues.filter((v) => matches(v, active, query, now)).sort((a, b) => rank(a) - rank(b))
-  }, [active, query, now])
+    return { kind: 'any' }
+  })
+  const slot = useMemo(() => slotFor(when, now), [when, now])
+  const results = useMemo(() => {
+    const m = new Map<string, SlotResult>()
+    if (slot) for (const v of venues) m.set(v.id, evaluateSlot(v, slot, now))
+    return m
+  }, [slot, now])
+
+  // Keep the choice in the address (shareable) and on this device
+  useEffect(() => {
+    const search = toSearch(when)
+    window.history.replaceState(null, '', `${window.location.pathname}${search}${window.location.hash}`)
+    try {
+      if (search) localStorage.setItem('tm.when', search)
+      else localStorage.removeItem('tm.when')
+    } catch {
+      /* storage unavailable */
+    }
+  }, [when])
+
+  const visible = useMemo(() => venues.filter((v) => matches(v, active, query)), [active, query])
+
+  const sections: ListSection[] = useMemo(() => {
+    const priceOf = (v: Venue) => {
+      const r = results.get(v.id)
+      if (r) return r.price ?? 9999
+      const p = listPrice(v, now).text
+      return p === 'Free' ? 0 : Number(p.replace(/[^\d]/g, '')) || 9999
+    }
+    const order = (a: Venue, b: Venue) => (sort === 'name' ? a.name.localeCompare(b.name) : priceOf(a) - priceOf(b) || a.name.localeCompare(b.name))
+    if (slot) {
+      return VERDICT_ORDER.map((verdict) => ({
+        label: VERDICT_GROUP[verdict],
+        items: visible
+          .filter((v) => results.get(v.id)?.verdict === verdict)
+          .sort(order)
+          .map((v) => ({ venue: v, result: results.get(v.id) })),
+      }))
+    }
+    const open = visible.filter((v) => venueStatus(v, now).open).sort(order)
+    const shut = visible.filter((v) => !venueStatus(v, now).open).sort(order)
+    return [
+      { items: open.map((v) => ({ venue: v })) },
+      { label: 'Closed now', items: shut.map((v) => ({ venue: v })) },
+    ]
+  }, [visible, results, slot, sort, now])
+
+  const bookableCount = useMemo(() => [...results.values()].filter((r) => r.verdict === 'book').length, [results])
 
   useEffect(() => {
     const el = mapEl.current
@@ -116,16 +171,24 @@ export default function App() {
     }
   }, [now])
 
-  // Show/hide pins for the current filters; mark the selected pin
+  // Show/hide pins for the current filters; mark the selected pin; show slot prices
   useEffect(() => {
     const ids = new Set(visible.map((v) => v.id))
     for (const [id, m] of markers.current) {
       const pin = m.getElement()
+      const v = venues.find((x) => x.id === id)!
+      const r = results.get(id)
+      const label = pin.querySelector('.pin-label') as HTMLElement
+      const priced = r && (r.verdict === 'book' || r.verdict === 'later') && r.price !== undefined
+      label.textContent = priced ? money(r!.price!) : v.short
+      pin.classList.toggle('priced', !!priced)
+      pin.classList.toggle('later', r?.verdict === 'later')
+      pin.classList.toggle('shut', r ? r.verdict === 'closed' : !venueStatus(v, now).open)
       pin.style.display = ids.has(id) || selected?.id === id ? '' : 'none'
       pin.classList.toggle('sel', selected?.id === id)
       pin.style.zIndex = selected?.id === id ? '5' : ''
     }
-  }, [visible, selected, mapReady])
+  }, [visible, selected, mapReady, results, now])
 
   // Start each venue (or the list) at the top of the panel
   useEffect(() => {
@@ -155,6 +218,7 @@ export default function App() {
     })
 
   const closeSheet = useCallback(() => setSheet(null), [])
+  const closePicker = useCallback(() => setPickerOpen(false), [])
   const mode = selected ? 'detail' : sheetOpen ? 'list' : 'peek'
 
   return (
@@ -173,6 +237,27 @@ export default function App() {
             About
           </button>
         </div>
+        <div className="filter-row">
+          {when.kind === 'any' ? (
+            <button className="when-pill" onClick={() => setPickerOpen(true)} aria-haspopup="dialog">
+              <CalendarIcon />
+              Any time
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+          ) : (
+            <div className="when-pill set">
+              <button onClick={() => setPickerOpen(true)} aria-haspopup="dialog">
+                <CalendarIcon />
+                {whenLabel(when, now)}
+              </button>
+              <button className="when-x" onClick={() => setWhen({ kind: 'any' })} aria-label="Back to any time">
+                ×
+              </button>
+            </div>
+          )}
+          <span className="divider" aria-hidden="true" />
         <div className="chips-scroll">
           <div className="chips" role="group" aria-label="Filters">
             {FILTERS.map((f) => (
@@ -187,23 +272,47 @@ export default function App() {
             )}
           </div>
         </div>
+        </div>
       </header>
 
       <main className="shell">
         <aside ref={panelEl} className={`panel ${mode}`}>
           {mode === 'detail' && selected ? (
-            <VenueDetail venue={selected} now={now} onClose={() => setSelected(null)} openSheet={setSheet} />
+            <VenueDetail
+              venue={selected}
+              now={now}
+              onClose={() => setSelected(null)}
+              openSheet={setSheet}
+              slot={slot ? { q: slot, r: results.get(selected.id)! } : undefined}
+              onChangeWhen={() => setPickerOpen(true)}
+            />
           ) : (
             <>
-              <button className="handle" onClick={() => setSheetOpen((o) => !o)} aria-expanded={sheetOpen}>
-                <span className="grip" />
-                <span>
-                  <strong>
-                    {visible.length === venues.length ? `${venues.length} venues` : `${visible.length} of ${venues.length} venues`}
-                  </strong>{' '}
-                  <span className="muted">· open now first, then cheapest</span>
-                </span>
-              </button>
+              <div className="handle">
+                <button className="grip-btn" onClick={() => setSheetOpen((o) => !o)} aria-expanded={sheetOpen} aria-label={sheetOpen ? 'Show map' : 'Show list'}>
+                  <span className="grip" />
+                </button>
+                <div className="list-head">
+                  <button className="list-title" onClick={() => setSheetOpen(true)}>
+                    <strong>{slot ? fmtSlotSafe(slot) : visible.length === venues.length ? `${venues.length} venues` : `${visible.length} of ${venues.length} venues`}</strong>
+                    {slot && (
+                      <span className="muted">
+                        {visible.length} venues · {slot.players} players
+                      </span>
+                    )}
+                  </button>
+                  <label className="sort">
+                    <span className="visually-hidden">Sort</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5" />
+                    </svg>
+                    <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort venues">
+                      <option value="price">Cheapest</option>
+                      <option value="name">A–Z</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
               <div className="search">
                 <input
                   type="search"
@@ -214,7 +323,7 @@ export default function App() {
                   aria-label="Search venues"
                 />
               </div>
-              <VenueList venues={visible} now={now} onPick={setSelected} />
+              <VenueList sections={sections} now={now} onPick={setSelected} />
             </>
           )}
         </aside>
@@ -234,11 +343,21 @@ export default function App() {
           </span>
           <span>
             <i className="lg round faded" />
-            Closed now
+            {slot ? "Can't play then" : 'Closed now'}
           </span>
         </div>
       </main>
       {sheet && <InfoSheet sheet={sheet} onClose={closeSheet} />}
+      {pickerOpen && <WhenPicker value={when} now={now} onChange={setWhen} onClose={closePicker} bookableCount={bookableCount} />}
     </div>
+  )
+}
+
+function CalendarIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
   )
 }

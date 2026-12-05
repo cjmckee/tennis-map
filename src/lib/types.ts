@@ -70,6 +70,27 @@ export type BookingVerb =
   | 'Walk on'
   | 'Call or sign up in person'
 
+/** When a booking option starts taking bookings for a given slot */
+export interface BookingWindow {
+  /** bookable this many hours before the slot starts */
+  hoursAhead?: number
+  /** or: bookable from this many days before the slot's date, at opensAt */
+  daysAhead?: number
+  /** "HH:MM" local time the day's bookings open (with daysAhead) */
+  opensAt?: string
+  /** can't book on the day you play */
+  noSameDay?: boolean
+  /** must book at least this many hours before */
+  minHoursBefore?: number
+}
+
+/** Opening hours for one kind of day. end may be "sunset" or past midnight ("25:00" = 1am). */
+export interface OpenHours {
+  days: DayType
+  start: string
+  end: string
+}
+
 export type Price =
   | { kind: 'hourly'; min: number; max?: number; unconfirmed?: boolean }
   | { kind: 'free'; unconfirmed?: boolean }
@@ -96,6 +117,7 @@ export interface BookingOption {
   email?: string
   availability: AvailabilitySource
   nycParksId?: number
+  window?: BookingWindow
 }
 
 export interface HeadsUp {
@@ -130,6 +152,8 @@ export interface Venue {
   rates?: RateTable[]
   /** Daily hours, e.g. "7am–10pm", "8am–sunset" */
   hours?: string
+  /** Structured hours for the time picker. Venues with price tables use those instead. */
+  openHours?: OpenHours[]
   /** When anyone can play here. Omit for year-round. */
   season?: Season
   /** What happens outside the season */

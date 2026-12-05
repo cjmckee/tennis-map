@@ -1,4 +1,4 @@
-import type { BookingOption, RateRule, Season, Venue } from '../lib/types'
+import type { BookingOption, BookingWindow, OpenHours, RateRule, Season, Venue } from '../lib/types'
 
 // Manhattan tennis venues (incl. Randall's Island and Roosevelt Island).
 // Copy follows the content system: no semicolons, phrases without periods,
@@ -13,6 +13,10 @@ const parksAvail = (id: number) => `${PARKS_URL}/availability/${id}`
 const PARKS_SEASON: Season = { from: '04-01', to: '11-23', approx: true, verified: false }
 const PARKS_OFF = 'Outdoor city courts close outside the permit season'
 
+/** NYC Parks: book up to 7 days ahead, new days open at midnight, no same-day */
+const PARKS_WINDOW: BookingWindow = { daysAhead: 7, opensAt: '00:00', noSameDay: true }
+const daily = (start: string, end: string): OpenHours[] => [{ days: 'daily', start, end }]
+
 const r = (days: RateRule['days'], start: string, end: string, price: number): RateRule => ({ days, start, end, price })
 
 const parksReserve = (id: number, rules: string[], season?: Season): BookingOption => ({
@@ -22,6 +26,7 @@ const parksReserve = (id: number, rules: string[], season?: Season): BookingOpti
   rules: [...rules, 'Book up to 7 days ahead', 'No same-day booking'],
   permit: true,
   season,
+  window: id === 12 ? { ...PARKS_WINDOW, opensAt: '07:00' } : PARKS_WINDOW,
   cta: 'Reserve on NYC Parks',
   url: parksAvail(id),
   availability: 'nycparks',
@@ -63,6 +68,7 @@ export const venues: Venue[] = [
       { station: '96 St', lines: ['6'], walkMin: 14 },
     ],
     hours: 'From 6:30am',
+    openHours: daily('06:30', 'sunset'),
     season: { from: '04-01', to: '11-24', verified: false },
     offSeason: PARKS_OFF,
     website: 'https://www.nycgovparks.org/facility/tennis/central-park-prospect-park',
@@ -126,6 +132,7 @@ export const venues: Venue[] = [
     surfaces: [{ type: 'hard', count: 10 }],
     transit: [{ station: '116 St–Columbia University', lines: ['1'], walkMin: 7 }],
     hours: '8am–sunset',
+    openHours: daily('08:00', 'sunset'),
     season: PARKS_SEASON,
     offSeason: PARKS_OFF,
     website: 'https://www.nycgovparks.org/parks/riverside-park/facilities/tennis',
@@ -175,6 +182,7 @@ export const venues: Venue[] = [
         service: 'SPORTIME',
         price: { kind: 'hourly', min: 80, max: 122 },
         rules: ['Make a free SPORTIME account first', 'Book up to 48 hours ahead', 'Members pay less'],
+        window: { hoursAhead: 48 },
         cta: 'Book on SPORTIME',
         url: 'https://sportimeny.com/nyc/program/20',
         phone: '(212) 915-9330',
@@ -263,6 +271,7 @@ export const venues: Venue[] = [
     surfaces: [{ type: 'hard', count: 10 }],
     transit: [{ station: '168 St', lines: ['A', 'C', '1'], walkMin: 15 }],
     hours: '8am–sunset',
+    openHours: daily('08:00', 'sunset'),
     season: PARKS_SEASON,
     offSeason: PARKS_OFF,
     website: 'https://www.nycgovparks.org/parks/fort-washington-park/facilities/tennis',
@@ -288,6 +297,7 @@ export const venues: Venue[] = [
     surfaces: [{ type: 'hard', count: 8 }],
     transit: [{ station: '145 St', lines: ['3'], walkMin: 6 }],
     hours: '8am–sunset',
+    openHours: daily('08:00', 'sunset'),
     season: PARKS_SEASON,
     offSeason: PARKS_OFF,
     website: 'https://www.nycgovparks.org/parks/M159/facilities/tennis',
@@ -313,6 +323,7 @@ export const venues: Venue[] = [
     surfaces: [{ type: 'hard', count: 9 }],
     transit: [{ station: 'Inwood–207 St', lines: ['A'], walkMin: 5 }],
     hours: '8am–sunset',
+    openHours: daily('08:00', 'sunset'),
     season: PARKS_SEASON,
     offSeason: PARKS_OFF,
     booking: [parksWalkOn(['No reservations'])],
@@ -341,6 +352,7 @@ export const venues: Venue[] = [
     amenities: ['lateNight'],
     transit: [{ station: 'Houston St', lines: ['1'], walkMin: 10 }],
     hours: '6am–1am',
+    openHours: daily('06:00', '25:00'),
     website: 'https://hudsonriverpark.org/activities/tennis/',
     booking: [
       { verb: 'Walk on', price: { kind: 'free' }, rules: ['No permit needed', 'First come, first served'], availability: 'none' },
@@ -366,6 +378,7 @@ export const venues: Venue[] = [
     amenities: ['lights'],
     transit: [{ station: '145 St', lines: ['1'], walkMin: 6 }],
     hours: '7am–10pm',
+    openHours: daily('07:00', '22:00'),
     season: { from: '04-01', to: '11-30', verified: false },
     offSeason: 'The courts close for the winter',
     website: 'https://www.parks.ny.gov/parks/riverbank/amenities.aspx',
@@ -375,6 +388,7 @@ export const venues: Venue[] = [
         service: 'NY State Parks',
         price: { kind: 'free' },
         rules: ['Needs a yearly park permit, about $30', 'Book 2 hours to 2 days ahead'],
+        window: { hoursAhead: 48, minHoursBefore: 2 },
         cta: 'Email to book',
         email: 'RiverbankTennisReservations@parks.ny.gov',
         availability: 'none',
@@ -400,6 +414,7 @@ export const venues: Venue[] = [
     setting: 'outdoor',
     transit: [{ station: 'Roosevelt Island', lines: ['F'], walkMin: 12 }],
     hours: '7am–10pm',
+    openHours: daily('07:00', '22:00'),
     season: { from: '04-01', to: '11-30', verified: false },
     offSeason: 'The courts close for the winter',
     website: 'https://www.rioc.ny.gov/community/permits/tennis-information',
@@ -409,6 +424,7 @@ export const venues: Venue[] = [
         service: 'Roosevelt Island (RIOC)',
         price: { kind: 'hourly', min: 0, max: 25, unconfirmed: true },
         rules: ['Request up to 2 days ahead', 'Requests answered weekdays 8am–4pm'],
+        window: { hoursAhead: 48 },
         cta: 'Request a court',
         url: 'https://rioc.civicpermits.com/',
         availability: 'possible',
@@ -467,6 +483,7 @@ export const venues: Venue[] = [
         service: 'Plan2Play',
         price: { kind: 'hourly', min: 79, max: 263 },
         rules: ['Invite code ROOSEV-07968', 'Book 24–48 hours ahead', 'Summer prices are $60–166/hr'],
+        window: { hoursAhead: 48 },
         cta: 'Get the Plan2Play app',
         url: 'https://advantagetennisclubs.com/court-rates/',
         availability: 'none',
@@ -522,6 +539,7 @@ export const venues: Venue[] = [
         service: 'Plan2Play',
         price: { kind: 'hourly', min: 65, max: 300 },
         rules: ['Invite code MANHAT-06910', 'Book up to 24 hours ahead'],
+        window: { hoursAhead: 24 },
         cta: 'Get the Plan2Play app',
         url: 'https://advantagetennisclubs.com/court-rates/',
         availability: 'none',
@@ -581,6 +599,7 @@ export const venues: Venue[] = [
         service: 'Vanderbilt',
         price: { kind: 'hourly', min: 110, max: 447 },
         rules: ['Buy court credits first', 'Book up to 7 days ahead'],
+        window: { daysAhead: 7, opensAt: '00:00' },
         cta: 'See open times',
         url: 'https://vanderbilttennisclub.com/appfinder/',
         phone: '(212) 599-6500',

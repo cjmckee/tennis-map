@@ -1,7 +1,18 @@
 import type { Venue } from '../lib/types'
 import { SURFACE_INFO } from '../lib/info'
 import { listPrice, venueStatus } from '../lib/status'
+import type { SlotResult } from '../lib/slot'
 import { VenueIcon } from './VenueIcon'
+
+export interface ListItem {
+  venue: Venue
+  result?: SlotResult
+}
+
+export interface ListSection {
+  label?: string
+  items: ListItem[]
+}
 
 function surfaceSummary(v: Venue): string {
   const types = [...new Set((v.surfaces ?? []).map((s) => s.type))]
@@ -10,34 +21,71 @@ function surfaceSummary(v: Venue): string {
   return names.length > 1 ? `${names[0]} + ${names[1].toLowerCase()}` : names[0]
 }
 
-export function VenueList({ venues, now, onPick }: { venues: Venue[]; now: Date; onPick: (v: Venue) => void }) {
-  if (!venues.length) return <p className="empty">No venues match these filters.</p>
+export const money = (n: number) => (n === 0 ? 'Free' : `$${Number.isInteger(n) ? n : n.toFixed(2).replace(/\.00$/, '')}`)
+
+function Row({ venue: v, result, now }: ListItem & { now: Date }) {
+  let price: string
+  let permit = false
+  let badge: { text: string; tone: string }
+  if (result) {
+    price = result.price !== undefined ? money(result.price) : ''
+    permit = !!result.option?.permit && result.verdict !== 'closed'
+    badge =
+      result.verdict === 'book' && result.each !== undefined && result.price
+        ? { text: `${money(result.each)} each`, tone: 'green' }
+        : { text: result.label, tone: result.tone }
+  } else {
+    const status = venueStatus(v, now)
+    const lp = listPrice(v, now)
+    price = lp.text
+    permit = lp.permit
+    badge = { text: status.label, tone: status.tone }
+  }
   return (
-    <ul className="vlist">
-      {venues.map((v) => {
-        const status = venueStatus(v, now)
-        const price = listPrice(v, now)
-        return (
-          <li key={v.id}>
-            <button className="vrow" onClick={() => onPick(v)}>
-              <VenueIcon venue={v} size={38} dim={!status.open} />
-              <span className="vrow-main">
-                <span className="vrow-line">
-                  <strong className="ellipsis">{v.name}</strong>
-                  <span className="vrow-price num">{price.text}</span>
-                </span>
-                <span className="vrow-line">
-                  <span className="muted ellipsis">
-                    {v.neighborhood} · {surfaceSummary(v)}
-                  </span>
-                  <span className={`badge sm ${status.tone}`}>{status.label}</span>
-                </span>
-                {price.permit && <span className="vrow-permit">+ permit</span>}
-              </span>
-            </button>
-          </li>
-        )
-      })}
-    </ul>
+    <span className="vrow-main">
+      <span className="vrow-line">
+        <strong className="ellipsis">{v.name}</strong>
+        <span className="vrow-price num">{price}</span>
+      </span>
+      <span className="vrow-line">
+        <span className="muted ellipsis">
+          {v.neighborhood} · {surfaceSummary(v)}
+        </span>
+        <span className={`badge sm ${badge.tone}`}>{badge.text}</span>
+      </span>
+      {permit && <span className="vrow-permit">+ permit</span>}
+    </span>
+  )
+}
+
+export function VenueList({ sections, now, onPick }: { sections: ListSection[]; now: Date; onPick: (v: Venue) => void }) {
+  if (!sections.some((s) => s.items.length)) return <p className="empty">No venues match these filters.</p>
+  return (
+    <div className="vlist">
+      {sections
+        .filter((s) => s.items.length)
+        .map((s, i) => (
+          <section key={s.label ?? i} aria-label={s.label}>
+            {s.label && (
+              <h3 className="group-label">
+                {s.label} · {s.items.length}
+              </h3>
+            )}
+            <ul>
+              {s.items.map((it) => {
+                const dim = it.result ? it.result.verdict === 'closed' : !venueStatus(it.venue, now).open
+                return (
+                  <li key={it.venue.id}>
+                    <button className="vrow" onClick={() => onPick(it.venue)}>
+                      <VenueIcon venue={it.venue} size={38} dim={dim} />
+                      <Row {...it} now={now} />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
+    </div>
   )
 }

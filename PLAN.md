@@ -26,6 +26,14 @@ Interactive map of NYC showing every publicly bookable tennis court. Users searc
 - Taglines: a little playful is fine. All 20 venues show by default (no filter on). One recommended booking option per venue as the only solid button. Surface explainers live in a pop-up glossary.
 - Copy rules: no semicolons, plain words, one fact in one place, phrases without periods (only taglines are sentences).
 
+## When and how much (shipped 2026-12-05)
+- "When" button pinned left of the filter row (replaces "Open now"; "Now" is its first option). Its × resets to Any time; Clear only resets filter chips.
+- Game presets: Singles · 1 hr (2 players, default) or Doubles · 2 hrs (4 players).
+- Per venue verdict for the slot: Book now / Booking opens later / Walk on / Call to check / Can't play then, with the slot's court price and cost each. List groups by verdict; pins show the slot price.
+- No ordering sentence: a Sort control (Cheapest, A–Z) plus group labels.
+- Data: structured openHours (or price tables), booking windows per option (hours/days ahead, opens-at, no same-day). Logic in src/lib/slot.ts with vitest tests; tests run in the deploy workflow.
+- Shareable link: ?when=2026-12-06T20:00&game=doubles; last choice remembered on the device.
+
 ## Seasons (important, to confirm per location)
 - The NYC Parks permit IS the outdoor season (roughly early April to late November, exact dates TBD). Outside it, permit courts are not available at permit prices.
 - Off-season, outdoor courts either close (e.g. Central Park is closed now) or get bubbled and run privately at club prices (e.g. Sutton East, SPORTIME).
@@ -101,3 +109,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-04 (later):** Preview artifact published; map fits all venues; artifact build mode added. Browser checks of Sutton East / Vanderbilt / RIOC still pending (no browser reachable; WebFetch can't run their JS).
 - **2026-12-04 (evening):** Venue details built: per-venue icons/colors, surfaces with explainers, features, subway lines with walk estimates, structured price tables (SPORTIME, RI Racquet Club, Manhattan Plaza, Vanderbilt, Columbia), desktop side panel + mobile bottom sheet, search box, Clay filter. Preview artifact republished. Repo made public by Cody.
 - **2026-12-04 (night):** UI review shipped. New data model (tagline, heads-ups, seasons on venues and booking options, verb + service booking with rule lists, computed status), all 20 venues' copy rewritten (no semicolons, plain words, a little playful), fixed card skeleton with one solid button, permit/glossary/about pop-ups, list rows with status badges and '+ permit', filters off by default with Clear, pin spreading and zoom labels, Sutton East call fixed. Next: confirm season dates per location, then the 'when and how much' time picker.
+- **2026-12-05:** Shipped the When picker, slot verdicts and prices, sort control, grouped list, price pins, Your slot box, shareable links. 19 tests. Missing hours for 8 venues show as 'Hours unknown'.

@@ -1,8 +1,10 @@
-import type { BookingOption, RateTable, SurfaceType, Venue } from '../lib/types'
+import type { BookingOption, RateRule, RateTable, SurfaceType, Venue } from '../lib/types'
 import { AMENITY_LABEL, SURFACE_INFO, lineStyle } from '../lib/info'
 import { columns, fmtTime, ruleAt, tableInSeason } from '../lib/rates'
 import { fmtSeason, optionOpen, primaryOption, priceText, venueStatus } from '../lib/status'
 import type { SheetKind } from './InfoSheets'
+import { fmtSlot, rulesHit, type SlotQuery, type SlotResult } from '../lib/slot'
+import { money } from './VenueList'
 import { VenueIcon } from './VenueIcon'
 
 const SETTING = { indoor: 'Indoor', outdoor: 'Outdoor', both: 'In + out' } as const
@@ -90,9 +92,9 @@ function Option({ o, primary, open }: { o: BookingOption; primary: boolean; open
   )
 }
 
-function RateMatrix({ table, now }: { table: RateTable; now: Date }) {
+function RateMatrix({ table, now, hit }: { table: RateTable; now: Date; hit?: Set<RateRule> }) {
   const live = tableInSeason(table, now)
-  const current = live ? ruleAt(table, now) : undefined
+  const current = live && !hit ? ruleAt(table, now) : undefined
   return (
     <div className={`rates${live ? '' : ' later'}`}>
       <div className="rates-head">
@@ -104,7 +106,7 @@ function RateMatrix({ table, now }: { table: RateTable; now: Date }) {
           <div key={col.title} className="rates-col">
             <div className="rates-day">{col.title}</div>
             {col.rules.map((r) => (
-              <div key={r.start} className={`rate-row${r === current ? ' now' : ''}`}>
+              <div key={r.start} className={`rate-row${r === current || hit?.has(r) ? ' now' : ''}`}>
                 <span>
                   {fmtTime(r.start)}–{fmtTime(r.end)}
                 </span>
@@ -118,18 +120,80 @@ function RateMatrix({ table, now }: { table: RateTable; now: Date }) {
   )
 }
 
+function YourSlot({ q, r, onChange }: { q: SlotQuery; r: SlotResult; onChange: () => void }) {
+  const o = r.option
+  const actions = o && (r.verdict === 'book' || r.verdict === 'later' || r.verdict === 'check') ? actionsFor(o) : []
+  const bookCell =
+    r.verdict === 'book' ? ['Now', 'Can book'] : r.verdict === 'later' ? [r.label.replace('Opens ', ''), 'Booking opens'] : [r.label, r.verdict === 'walkon' ? 'No booking' : 'Booking']
+  return (
+    <section className={`your-slot ${r.verdict}`}>
+      <div className="ys-head">
+        <div>
+          <div className="eyebrow">Your slot</div>
+          <strong>{fmtSlot(q)}</strong>
+        </div>
+        <button className="link" onClick={onChange}>
+          Change
+        </button>
+      </div>
+      {r.verdict !== 'closed' && (
+        <div className="ys-cells">
+          <div>
+            <b>{r.price !== undefined ? money(r.price) : '?'}</b>
+            <span>Court</span>
+          </div>
+          <div>
+            <b>{r.each !== undefined && r.price ? money(r.each) : r.price === 0 ? 'Free' : '?'}</b>
+            <span>Each, for {q.players}</span>
+          </div>
+          <div>
+            <b>{bookCell[0]}</b>
+            <span>{bookCell[1]}</span>
+          </div>
+        </div>
+      )}
+      {r.verdict === 'closed' && <p className="ys-closed">{r.label === 'Off-season' ? 'These courts are closed for the season then.' : `${r.label}. Try another time.`}</p>}
+      {o && r.verdict !== 'closed' && (
+        <p className="ys-how">
+          {o.verb}
+          {o.service ? ` · ${o.service}` : ''}
+          {o.permit ? ' · needs a permit' : ''}
+        </p>
+      )}
+      {actions.length > 0 && (
+        <div className="actions">
+          {actions.map((a, i) => (
+            <a key={a.text} className={`btn${i === 0 && r.verdict === 'book' ? ' primary' : ''}`} href={a.href} target={a.external ? '_blank' : undefined} rel="noreferrer">
+              {a.text}
+            </a>
+          ))}
+        </div>
+      )}
+      {(r.verdict === 'book' || r.verdict === 'later') && o?.availability !== 'nycparks' && (
+        <p className="fine">We can't see open times here yet. Check before you head over.</p>
+      )}
+    </section>
+  )
+}
+
 export function VenueDetail({
   venue: v,
   onClose,
   now,
   openSheet,
+  slot,
+  onChangeWhen,
 }: {
   venue: Venue
   onClose: () => void
   now: Date
   openSheet: (s: SheetKind) => void
+  slot?: { q: SlotQuery; r: SlotResult }
+  onChangeWhen: () => void
 }) {
-  const status = venueStatus(v, now)
+  const status = slot ? { label: slot.r.label, tone: slot.r.tone, open: slot.r.verdict !== 'closed' } : venueStatus(v, now)
+  const hit = slot ? rulesHit(v, slot.q) : undefined
+  const slotDate = slot?.q.start ?? now
   const primary = primaryOption(v, now)
   const ordered = [...v.booking].sort((a, b) => Number(b === primary) - Number(a === primary) || Number(optionOpen(v, b, now)) - Number(optionOpen(v, a, now)))
   const needsPermit = v.booking.some((o) => o.permit)
@@ -159,9 +223,11 @@ export function VenueDetail({
       </header>
 
       <div className="detail-body">
+        {slot && <YourSlot q={slot.q} r={slot.r} onChange={onChangeWhen} />}
+
         <p className="tagline">{v.tagline}</p>
 
-        {!status.open && v.offSeason && v.season && (
+        {!slot && !status.open && v.offSeason && v.season && (
           <div className="notice">
             <strong>Off-season</strong> {v.offSeason}. Back {fmtSeason(v.season).split(' – ')[0].replace('~', 'around ')}.
           </div>
@@ -218,11 +284,11 @@ export function VenueDetail({
           <section>
             <h3>Prices per court-hour</h3>
             {v.rates.map((t) => (
-              <RateMatrix key={t.label} table={t} now={now} />
+              <RateMatrix key={t.label} table={t} now={slotDate} hit={hit} />
             ))}
-            {hasNow && (
+            {(hit?.size || hasNow) && (
               <p className="fine">
-                <span className="now-key" /> The price right now
+                <span className="now-key" /> {hit ? 'Your slot' : 'The price right now'}
               </p>
             )}
           </section>
