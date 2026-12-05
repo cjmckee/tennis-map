@@ -40,8 +40,9 @@ export interface Season {
    * Dates follow a yearly rule instead of fixed days. from/to are kept as a
    * typical year's dates for display fallbacks.
    * 'nycParks': first Saturday in April to the Sunday before Thanksgiving.
+   * 'nycParksOff': the rest of the year (the winter gap, no permit needed).
    */
-  rule?: 'nycParks'
+  rule?: 'nycParks' | 'nycParksOff'
   /** dates are rough (shown with "~") */
   approx?: boolean
   /** false until confirmed with the operator for this year */

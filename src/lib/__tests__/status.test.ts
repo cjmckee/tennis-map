@@ -19,6 +19,23 @@ describe('NYC Parks season rule', () => {
     expect(inSeason(parks, new Date('2026-11-23T10:00'))).toBe(false)
   })
   it('shows next year’s opening day in December', () => {
-    expect(venueStatus(v('riverside-119'), new Date('2026-12-05T09:00')).label).toBe('Opens Apr 3')
+    expect(venueStatus(v('riverside-96'), new Date('2026-12-05T09:00')).label).toBe('Opens Apr 3')
+  })
+})
+
+describe('NYC Parks winter walk-on', () => {
+  const off: Season = { from: '11-23', to: '04-03', rule: 'nycParksOff' }
+  it('covers the gap between seasons', () => {
+    expect(seasonFor(off, 2026)).toEqual({ from: '11-23', to: '04-03' })
+    expect(inSeason(off, new Date('2026-12-05T10:00'))).toBe(true)
+    expect(inSeason(off, new Date('2027-04-02T10:00'))).toBe(true)
+    expect(inSeason(off, new Date('2027-04-03T10:00'))).toBe(false)
+  })
+  it('opens the hard-court sites in December but not the clay', () => {
+    const d = new Date('2026-12-05T10:00')
+    expect(venueStatus(v('fort-washington'), d).open).toBe(true)
+    expect(venueStatus(v('central-park'), d).open).toBe(true)
+    expect(venueStatus(v('riverside-96'), d).open).toBe(false)
+    expect(venueStatus(v('inwood-hill'), d).open).toBe(false)
   })
 })

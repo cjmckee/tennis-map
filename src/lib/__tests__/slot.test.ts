@@ -38,7 +38,10 @@ describe('verdicts', () => {
     expect(r.label).toBe('Opens 8pm')
   })
   it('off-season for outdoor city courts in December', () => {
-    expect(evaluateSlot(v('central-park'), q('2026-12-06T10:00'), NOW).label).toBe('Off-season')
+    expect(evaluateSlot(v('riverside-96'), q('2026-12-06T10:00'), NOW).label).toBe('Off-season')
+  })
+  it('free winter walk-on at hard-court city sites', () => {
+    expect(evaluateSlot(v('central-park'), q('2026-12-06T10:00'), NOW).label).toBe('Walk on')
   })
   it('NYC Parks: opens 7 days ahead, Central Park at 7am', () => {
     const r = evaluateSlot(v('central-park'), q('2027-06-10T09:00'), at('2027-06-01T12:00'))

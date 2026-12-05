@@ -11,7 +11,19 @@ const parksAvail = (id: number) => `${PARKS_URL}/availability/${id}`
 
 /** NYC Parks permit season: first Saturday in April to the Sunday before Thanksgiving */
 const PARKS_SEASON: Season = { from: '04-04', to: '11-22', rule: 'nycParks', verified: true }
-const PARKS_OFF = 'Outdoor city courts close outside the permit season'
+const PARKS_OFF = 'Closed for the winter'
+
+/** NYC Parks off-season: no permit needed, courts unstaffed */
+const PARKS_WINTER: Season = { from: '11-23', to: '04-03', rule: 'nycParksOff', verified: false }
+
+/** Free winter walk-on where players report the courts stay open */
+const winterWalkOn = (extra: string[] = []): BookingOption => ({
+  verb: 'Walk on',
+  price: { kind: 'free' },
+  rules: ['Winter, no permit needed', ...extra, 'Not staffed, nets not guaranteed'],
+  season: PARKS_WINTER,
+  availability: 'none',
+})
 
 /** NYC Parks: book up to 7 days ahead, new days open at midnight, no same-day */
 const PARKS_WINDOW: BookingWindow = { daysAhead: 7, opensAt: '00:00', noSameDay: true }
@@ -85,6 +97,7 @@ export const venues: Venue[] = [
         availability: 'none',
       },
       parksWalkOn(),
+      winterWalkOn(['Only the 4 hard courts, clay is closed']),
     ],
     source: 'Checked Dec 2026 · NYC Parks',
   },
@@ -110,7 +123,7 @@ export const venues: Venue[] = [
     hours: '8am–sunset',
     openHours: daily('08:00', 'sunset'),
     season: PARKS_SEASON,
-    offSeason: PARKS_OFF,
+    offSeason: 'Clay courts close for the winter',
     website: 'https://www.nycgovparks.org/parks/riverside-park/facilities/tennis',
     booking: [parksReserve(3, ['Courts 9 and 10 only']), parksWalkOn()],
     source: 'Checked Dec 2026 · NYC Parks',
@@ -138,7 +151,7 @@ export const venues: Venue[] = [
     season: PARKS_SEASON,
     offSeason: PARKS_OFF,
     website: 'https://www.nycgovparks.org/parks/riverside-park/facilities/tennis',
-    booking: [parksReserve(2, ['Courts 9 and 10 only']), parksWalkOn()],
+    booking: [parksReserve(2, ['Courts 9 and 10 only']), parksWalkOn(), winterWalkOn(['When the gate is open'])],
     source: 'Checked Dec 2026 · NYC Parks',
   },
   {
@@ -255,7 +268,7 @@ export const venues: Venue[] = [
     openHours: daily('08:00', 'sunset'),
     season: PARKS_SEASON,
     offSeason: PARKS_OFF,
-    booking: [parksWalkOn(['No reservations'])],
+    booking: [parksWalkOn(['No reservations']), winterWalkOn()],
     source: 'Checked Dec 2026 · NYC Parks',
   },
   {
@@ -281,7 +294,7 @@ export const venues: Venue[] = [
     season: PARKS_SEASON,
     offSeason: PARKS_OFF,
     website: 'https://www.nycgovparks.org/parks/fort-washington-park/facilities/tennis',
-    booking: [parksWalkOn(['No reservations'])],
+    booking: [parksWalkOn(['No reservations']), winterWalkOn()],
     source: 'Checked Dec 2026 · NYC Parks',
   },
   {
@@ -331,7 +344,7 @@ export const venues: Venue[] = [
     hours: '8am–sunset',
     openHours: daily('08:00', 'sunset'),
     season: PARKS_SEASON,
-    offSeason: PARKS_OFF,
+    offSeason: 'No word yet on winter play',
     booking: [parksWalkOn(['No reservations'])],
     source: 'Checked Dec 2026 · NYC Parks',
   },

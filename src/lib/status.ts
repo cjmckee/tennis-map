@@ -15,6 +15,15 @@ export const fmtDate = (d: Date) => fmtDay(mmdd(d))
 
 /** The season's from/to for a given year, applying its rule if it has one */
 export function seasonFor(s: Season, year: number): { from: string; to: string } {
+  if (s.rule === 'nycParksOff') {
+    // Day after the season ends to the day before next year's season starts (wraps the new year)
+    const on = seasonFor({ ...s, rule: 'nycParks' }, year)
+    const shift = (md: string, days: number) => {
+      const [m, d] = md.split('-').map(Number)
+      return mmdd(new Date(year, m - 1, d + days))
+    }
+    return { from: shift(on.to, 1), to: shift(on.from, -1) }
+  }
   if (s.rule === 'nycParks') {
     // First Saturday in April
     const apr1 = new Date(year, 3, 1)
