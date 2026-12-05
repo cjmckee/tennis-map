@@ -39,7 +39,8 @@ Interactive map of NYC showing every publicly bookable tennis court. Users searc
 - The NYC Parks permit IS the outdoor season (roughly early April to late November, exact dates TBD). Outside it, permit courts are not available at permit prices.
 - Off-season, outdoor courts either close (e.g. Central Park is closed now) or get bubbled and run privately at club prices (e.g. Sutton East, SPORTIME).
 - Data model: each venue has a season (dates, approx/verified flags); each booking option can be limited to a season. Status ("Open", "Opens Apr 1", "Closed until Mar 1") is computed from today's date, never typed.
-- TODO: confirm season dates and off-season behavior for every location (NYC Parks sites, Riverbank, Octagon, concessions' bubble dates).
+- Confirmed 2026-12-05: NYC Parks season = first Saturday in April to the Sunday before Thanksgiving (coded as `rule: 'nycParks'`, 2027: Apr 3 – Nov 21). Riverbank and Octagon Apr 1 – Nov 30. Sutton East summer permit courts Jun 16 – Sep 10 (bubble down); club open 6am–11pm all year. SPORTIME: 10 of 20 courts for permit holders May 1 – day before Columbus Day, 7am–7pm.
+- Open: several sources say many Parks outdoor courts stay usable off-season with no permit (nets permitting; Fort Washington and East River described as year-round). App currently shows them closed. Cody to decide.
 
 ## Architecture (static site + scheduled scraping)
 GitHub Pages serves only static files, and the browser can't call booking sites directly (CORS), so scraping runs in GitHub Actions and publishes JSON the front end reads.
@@ -65,7 +66,7 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - $15 per court-hour + permit ($100 adult season, or $15 single-play). Book up to 7 full days ahead; no same-day; 1 reservation/day. Season ~early April to the Sunday before Thanksgiving.
 - Randall's (Sportime) and Queensboro Oval (Sutton East) are concessions with their own off-season indoor operations.
 - Other public operators: Hudson River Park (3 free walk-on), Riverbank State Park (4, reserve by email), Roosevelt Island Octagon (3, reservation only; fee unclear).
-- Private hourly venues (non-member $/court-hr): SPORTIME Randall's $80–122 (Associate signup, login); Roosevelt Island Racquet Club $60–263 (Plan2Play app); Manhattan Plaza Racquet Club $200–300, $50–95 after 10pm (Plan2Play); Vanderbilt at Grand Central $110–447 (credits + Google Form; `/appfinder/` widget may be public); Sutton East (phone; public Google Calendar embed → possible ICS feed); Columbia Milstein $70–160 (Blume, login); Midtown Tennis Club (phone, membership unclear); Hudson River Tennis Club $200–350 (Playbypoint, maybe members-only). Free/cheap public: RIOC Octagon (CivicPermits), Riverbank State Park (email).
+- Private hourly venues (non-member $/court-hr): SPORTIME Randall's $80–122 (Associate signup, login); Roosevelt Island Racquet Club $60–263 (Plan2Play app); Manhattan Plaza Racquet Club $200–300, $50–95 after 10pm (Plan2Play); Vanderbilt at Grand Central $110–447 (credits + Google Form; `/appfinder/` widget may be public); Sutton East (phone; public Google Calendar embed → possible ICS feed); Columbia Milstein $70–160 (Blume, login); Midtown Tennis Club CLOSED (lease ended 2022, building demolished; old domain now a game site) and Hudson River Tennis Club MEMBERS ONLY ($15k+/yr, $50 guest fee) were removed from the map on 2026-12-05. Free/cheap public: RIOC Octagon (CivicPermits), Riverbank State Park (email).
 - Public availability without login: NYC Parks grid (incl. Sportime outdoor, id 9); probably Sutton East (calendar feed) and Vanderbilt (widget) — verify in a browser. All others: show expected availability from rate bands + booking link.
 - Best coordinate sources (not reachable from Claude's sandbox): NYC Open Data Athletic Facilities `qnem-b8re`, NYC Parks `bigapps/DPR_Tennis_001.json`. Fetch from a GitHub Action.
 
@@ -85,7 +86,7 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - [x] Pushed to GitHub. [ ] Cody: enable Pages (Settings → Pages → Source: GitHub Actions); build passes, deploy step fails until then.
 - [x] All researched venues on the map with filters (bookable, open this season, indoor, public/clubs), list view sorted by price, booking cards.
 - [ ] Replace approximate coordinates (only Riverbank verified) with dataset values or geocoding.
-- [ ] Verify in a browser: Sutton East calendar feed, Vanderbilt appfinder, RIOC CivicPermits calendar, Central Park/Sutton East NYC Parks ids (12/13).
+- [ ] Verify in a browser: Sutton East calendar feed (loaded by the Hydrogen Calendar Embeds WordPress plugin via JS), Vanderbilt appfinder, RIOC CivicPermits calendar, Court 16 pricing PDF, NYC Parks ids 2/12/13 (3 and 9 confirmed). Needs the Chrome extension connected; WebFetch and the sandbox can't run JS or reach data.cityofnewyork.us / nycgovparks.org.
 
 ### M2 — Availability ingestion
 - Scraper adapters (start with NYC Parks) → `Slot { venueId, court?, start, end, status, price, bookingUrl, fetchedAt }`.
@@ -102,7 +103,7 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 
 ## Open questions
 - Winter: NYC Parks outdoor season is over until April, so indoor/bubble venues are what's bookable now.
-- Conflicting facts to resolve: Sportime court count, Roosevelt Island fee, Washington Market Park courts.
+- Conflicting facts to resolve: Sportime court count, Washington Market Park courts, East River Park court count (6 vs 12). Roosevelt Island fee resolved: $25 per court for individuals (RIOC fee schedule).
 
 ## Status log
 - **2026-12-04:** Kicked off. Plan + decisions recorded. Court inventory research done. Scaffold built and committed locally. Repo `cjmckee/tennis-map` exists but Claude's GitHub app can't see it yet. NYC Parks research done (5 online sites, scrapeable HTML, datacenter-IP block). Private clubs research done: most venues login-gated; Sutton East calendar + Vanderbilt widget are the live-data candidates for winter.
@@ -112,3 +113,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-04 (night):** UI review shipped. New data model (tagline, heads-ups, seasons on venues and booking options, verb + service booking with rule lists, computed status), all 20 venues' copy rewritten (no semicolons, plain words, a little playful), fixed card skeleton with one solid button, permit/glossary/about pop-ups, list rows with status badges and '+ permit', filters off by default with Clear, pin spreading and zoom labels, Sutton East call fixed. Next: confirm season dates per location, then the 'when and how much' time picker.
 - **2026-12-05:** Shipped the When picker, slot verdicts and prices, sort control, grouped list, price pins, Your slot box, shareable links. 19 tests. Missing hours for 8 venues show as 'Hours unknown'.
 - **2026-12-05:** Replaced A–Z with Closest (rough location, map-center fallback, distance on each row, blue dot). Fixed the mobile drawer tap targets. 22 tests.
+- **2026-12-05:** Data pass. Parks season is now a yearly rule. Hours for Riverside Clay, Sutton East, East River, Court 16; Central Park 7am, SPORTIME 6:30am. Seasons confirmed for Riverbank, Octagon, Sutton East summer. Octagon $25. RIRC summer rates and 11:30pm close, MPRC weekend 7am (2026/27 sheet). Removed Midtown (closed) and Hudson River TC (members only). 18 venues, 25 tests. Coordinates and browser checks still pending (Chrome extension wasn't connected).
