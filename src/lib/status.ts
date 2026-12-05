@@ -67,8 +67,9 @@ export interface Status {
 
 export function venueStatus(v: Venue, d: Date): Status {
   if (v.closedUntil && d < new Date(`${v.closedUntil}T00:00`)) {
-    const [, m, day] = v.closedUntil.split('-')
-    return { label: `Closed until ${fmtDay(`${m}-${day}`)}`, tone: 'red', open: false }
+    const [y, m, day] = v.closedUntil.split('-')
+    const when = Number(y) > d.getFullYear() + 1 || (m === '01' && day === '01') ? y : fmtDay(`${m}-${day}`)
+    return { label: `Closed until ${when}`, tone: 'red', open: false }
   }
   const open = v.booking.some((o) => optionOpen(v, o, d))
   if (!open) {
