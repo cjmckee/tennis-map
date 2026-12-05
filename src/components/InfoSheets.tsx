@@ -64,7 +64,7 @@ export function InfoSheet({ sheet, onClose }: { sheet: SheetKind; onClose: () =>
         <li>Season dates marked with ~ are rough</li>
         <li>Live court availability for NYC Parks is coming in the spring</li>
       </ul>
-      <p className="muted">Made by friends, for friends. Spot something wrong? Let us know.</p>
+      <p className="muted">Powered by NYC tennis fans. Spot something wrong? Let us know.</p>
     </Sheet>
   )
 }
