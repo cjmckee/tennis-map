@@ -368,3 +368,5 @@ a { color: var(--accent); }
 .embed-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sheet .embed-foot .btn { align-self: center; }
 @media (max-width: 599px) { .sheet.wide { height: 94vh; } }
+/* Between phone and wide desktop, CatchCorner's desktop layout gets cramped: use its phone layout instead */
+@media (min-width: 600px) and (max-width: 1099px) { .sheet.wide { width: min(560px, 100%); } }

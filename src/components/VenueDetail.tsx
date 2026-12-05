@@ -54,9 +54,33 @@ function actionsFor(o: BookingOption): Action[] {
 /** Name the platform the open times come from, which may not be where you book (SPORTIME) */
 const embedSource = (url: string) => (/catchcorner\.com/.test(url) ? 'CatchCorner' : new URL(url).hostname)
 
+/** "See open times" button and the modal with the booking platform's own widget. Loads only when opened. */
+function OpenTimes({ o, venueName }: { o: BookingOption; venueName: string }) {
+  const [show, setShow] = useState(false)
+  if (!o.embedUrl) return null
+  return (
+    <>
+      <button className="btn embed-toggle" aria-haspopup="dialog" onClick={() => setShow(true)}>
+        See open times
+      </button>
+      {show && (
+        <Sheet title={`Open times · ${venueName}`} onClose={() => setShow(false)} wide>
+          <iframe className="embed-frame" src={o.embedUrl} title={`Open times on ${embedSource(o.embedUrl)}`} referrerPolicy="no-referrer" />
+          <div className="embed-foot">
+            <span className="fine">Live from {embedSource(o.embedUrl)}</span>
+            {o.url && (
+              <a className="btn primary" href={o.url} target="_blank" rel="noreferrer">
+                {o.cta ?? 'Book'}
+              </a>
+            )}
+          </div>
+        </Sheet>
+      )}
+    </>
+  )
+}
+
 function Option({ o, primary, open, venueName }: { o: BookingOption; primary: boolean; open: boolean; venueName: string }) {
-  // Their widget is heavy (CAPTCHA, chat), so it loads only when asked for
-  const [showTimes, setShowTimes] = useState(false)
   const priceUnconfirmed = o.price.kind !== 'unpublished' && o.price.unconfirmed
   const actions = actionsFor(o)
   return (
@@ -95,24 +119,7 @@ function Option({ o, primary, open, venueName }: { o: BookingOption; primary: bo
           ))}
         </div>
       )}
-      {open && o.embedUrl && (
-        <button className="btn embed-toggle" aria-haspopup="dialog" onClick={() => setShowTimes(true)}>
-          See open times
-        </button>
-      )}
-      {showTimes && o.embedUrl && (
-        <Sheet title={`Open times · ${venueName}`} onClose={() => setShowTimes(false)} wide>
-          <iframe className="embed-frame" src={o.embedUrl} title={`Open times on ${o.service ?? 'the booking site'}`} referrerPolicy="no-referrer" />
-          <div className="embed-foot">
-            <span className="fine">Live from {embedSource(o.embedUrl)}</span>
-            {o.url && (
-              <a className="btn primary" href={o.url} target="_blank" rel="noreferrer">
-                {o.cta ?? 'Book'}
-              </a>
-            )}
-          </div>
-        </Sheet>
-      )}
+      {open && <OpenTimes o={o} venueName={venueName} />}
       {o.availability === 'nycparks' && <p className="fine">Live open times coming in the spring</p>}
     </li>
   )
@@ -146,7 +153,7 @@ function RateMatrix({ table, now, hit }: { table: RateTable; now: Date; hit?: Se
   )
 }
 
-function YourSlot({ q, r, onChange }: { q: SlotQuery; r: SlotResult; onChange: () => void }) {
+function YourSlot({ q, r, onChange, venueName }: { q: SlotQuery; r: SlotResult; onChange: () => void; venueName: string }) {
   const o = r.option
   const actions = o && (r.verdict === 'book' || r.verdict === 'later' || r.verdict === 'check') ? actionsFor(o) : []
   const bookCell =
@@ -195,7 +202,8 @@ function YourSlot({ q, r, onChange }: { q: SlotQuery; r: SlotResult; onChange: (
           ))}
         </div>
       )}
-      {(r.verdict === 'book' || r.verdict === 'later') && o?.availability !== 'nycparks' && (
+      {(r.verdict === 'book' || r.verdict === 'later') && o?.embedUrl && <OpenTimes o={o} venueName={venueName} />}
+      {(r.verdict === 'book' || r.verdict === 'later') && o && !o.embedUrl && o.availability !== 'nycparks' && (
         <p className="fine">We can't see open times here yet. Check before you head over.</p>
       )}
     </section>
@@ -257,7 +265,7 @@ export function VenueDetail({
       </header>
 
       <div className="detail-body">
-        {slot && <YourSlot q={slot.q} r={slot.r} onChange={onChangeWhen} />}
+        {slot && <YourSlot q={slot.q} r={slot.r} onChange={onChangeWhen} venueName={v.short} />}
 
         <p className="tagline">{v.tagline}</p>
 
