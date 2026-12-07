@@ -153,3 +153,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-05:** Data gap audit. Filled surfaces/counts/lights from official sources for 4 venues. Gaps that need a call or have conflicting sources listed under Data gaps.
 - **2026-12-05:** Filled the remaining gaps Cody settled: NTC and Cunningham court counts, Riverbank and Octagon surfaces, Sutton East and McCarren rate tables. Green clay explainer mentions Har-Tru.
 - **2026-12-05:** Name and logo: "NYC Tennis Map" in the tab and header. Logo is a tennis ball rising like a sun behind a line-drawn skyline, same style as the venue icons (favicon.svg, apple-touch-icon.png, header).
+- **2026-12-07:** Seasonal walk-on (summer with permit, winter without) now shows as one row on the card, with a note for the other season. Data keeps both options. 60 tests.
