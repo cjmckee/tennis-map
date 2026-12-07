@@ -131,3 +131,44 @@ const minOf = (p: Price) => (p.kind === 'hourly' ? p.min : p.kind === 'free' ? 0
 export function isReservable(v: Venue): boolean {
   return v.booking.some((o) => o.verb !== 'Walk on')
 }
+
+/** One row on the card: the option to show, plus the same option's terms in other seasons */
+export interface OptionRow {
+  o: BookingOption
+  open: boolean
+  other: BookingOption[]
+}
+
+/**
+ * Options with the same verb and service but different seasons (summer walk-on
+ * with a permit, winter walk-on without) become one row. Today's terms lead and
+ * the other seasons are noted under it. Keeps the input order.
+ */
+export function optionRows(v: Venue, d: Date): OptionRow[] {
+  const groups = new Map<string, BookingOption[]>()
+  for (const o of v.booking) {
+    const key = `${o.verb}|${o.service ?? ''}`
+    groups.set(key, [...(groups.get(key) ?? []), o])
+  }
+  const rows: OptionRow[] = []
+  for (const group of groups.values()) {
+    const seasonal = group.length > 1 && group.every((o) => o.season ?? v.season)
+    if (!seasonal) {
+      for (const o of group) rows.push({ o, open: optionOpen(v, o, d), other: [] })
+      continue
+    }
+    const main = group.find((o) => optionOpen(v, o, d)) ?? group[0]
+    rows.push({ o: main, open: optionOpen(v, main, d), other: group.filter((o) => o !== main) })
+  }
+  return rows
+}
+
+/** "Apr 4 – Nov 22: needs a Parks permit" — what changes in the other season */
+export function otherSeasonNote(v: Venue, main: BookingOption, other: BookingOption, d: Date): string {
+  const season = other.season ?? v.season
+  const diffs: string[] = []
+  if (priceText(other.price) !== priceText(main.price)) diffs.push(priceText(other.price))
+  if (!!other.permit !== !!main.permit) diffs.push(other.permit ? 'needs a Parks permit' : 'no permit needed')
+  const when = season ? fmtSeason(season, d) : 'Rest of the year'
+  return diffs.length ? `${when}: ${diffs.join(', ')}` : when
+}

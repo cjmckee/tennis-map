@@ -4,7 +4,7 @@ import { fmtWeather, weatherAt, type Forecast } from '../lib/weather'
 import type { BookingOption, RateRule, RateTable, SurfaceType, Venue } from '../lib/types'
 import { AMENITY_LABEL, SURFACE_INFO, lineStyle } from '../lib/info'
 import { columns, fmtTime, ruleAt, tableInSeason } from '../lib/rates'
-import { fmtDate, fmtSeason, nextDate, optionOpen, primaryOption, priceText, venueStatus } from '../lib/status'
+import { fmtDate, fmtSeason, nextDate, optionRows, otherSeasonNote, primaryOption, priceText, venueStatus } from '../lib/status'
 import type { SheetKind } from './InfoSheets'
 import { fmtSlot, rulesHit, type SlotQuery, type SlotResult } from '../lib/slot'
 import { money } from './VenueList'
@@ -80,7 +80,7 @@ function OpenTimes({ o, venueName }: { o: BookingOption; venueName: string }) {
   )
 }
 
-function Option({ o, primary, open, venueName }: { o: BookingOption; primary: boolean; open: boolean; venueName: string }) {
+function Option({ o, primary, open, venueName, notes = [] }: { o: BookingOption; primary: boolean; open: boolean; venueName: string; notes?: string[] }) {
   const priceUnconfirmed = o.price.kind !== 'unpublished' && o.price.unconfirmed
   const actions = actionsFor(o)
   return (
@@ -97,6 +97,11 @@ function Option({ o, primary, open, venueName }: { o: BookingOption; primary: bo
         </span>
       </div>
       {!open && o.season && <p className="when">Only {fmtSeason(o.season)}</p>}
+      {notes.map((n) => (
+        <p key={n} className="other-season">
+          {n}
+        </p>
+      ))}
       {o.rules.length > 0 && (
         <ul className="rules">
           {o.rules.map((r) => (
@@ -232,7 +237,7 @@ export function VenueDetail({
   const slotDate = slot?.q.start ?? now
   const wx = forecast && v.setting === 'outdoor' && status.open ? weatherAt(forecast, slotDate) : undefined
   const primary = primaryOption(v, now)
-  const ordered = [...v.booking].sort((a, b) => Number(b === primary) - Number(a === primary) || Number(optionOpen(v, b, now)) - Number(optionOpen(v, a, now)))
+  const ordered = optionRows(v, now).sort((a, b) => Number(b.o === primary) - Number(a.o === primary) || Number(b.open) - Number(a.open))
   const needsPermit = v.booking.some((o) => o.permit)
   const surfaceTypes = [...new Set((v.surfaces ?? []).map((s) => s.type))]
   const hasNow = v.rates?.some((t) => tableInSeason(t, now) && ruleAt(t, now))
@@ -294,8 +299,15 @@ export function VenueDetail({
         <section>
           <h3>How to book</h3>
           <ul className="options">
-            {ordered.map((o) => (
-              <Option key={`${o.verb}-${o.service}`} o={o} primary={o === primary} open={optionOpen(v, o, now)} venueName={v.short} />
+            {ordered.map(({ o, open, other }) => (
+              <Option
+                key={`${o.verb}-${o.service}`}
+                o={o}
+                primary={o === primary}
+                open={open}
+                venueName={v.short}
+                notes={other.map((x) => otherSeasonNote(v, o, x, now))}
+              />
             ))}
           </ul>
           {needsPermit && (

@@ -220,6 +220,7 @@ a { color: var(--accent); }
 .opt-head .muted { font-size: 15px; }
 .price { font-weight: 700; white-space: nowrap; font-size: 15px; }
 .when { margin: 0; font-size: 13px; font-weight: 600; color: var(--amber-fg); }
+.other-season { margin: 0; font-size: 13px; color: var(--ink-2); padding: 6px 10px; border-radius: 8px; background: var(--soft); }
 .rules { margin: 0; padding-left: 18px; font-size: 15px; color: var(--ink-2); display: flex; flex-direction: column; gap: 2px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .option.primary .actions .btn.primary { flex: 1 1 100%; }
