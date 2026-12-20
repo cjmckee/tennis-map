@@ -26,6 +26,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          # Repository variables (Settings → Secrets and variables → Actions → Variables). Unset: no ratings section.
+          VITE_REVIEWS_API: ${{ vars.REVIEWS_API }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -1,6 +1,7 @@
 import { SURFACE_INFO } from '../lib/info'
 import type { SurfaceType } from '../lib/types'
 import { Sheet } from './Sheet'
+import { reviewsEnabled } from '../lib/reviewsApi'
 
 export type SheetKind = { kind: 'glossary'; focus?: SurfaceType } | { kind: 'permit' } | { kind: 'about' }
 
@@ -64,6 +65,9 @@ export function InfoSheet({ sheet, onClose }: { sheet: SheetKind; onClose: () =>
         <li>Season dates marked with ~ are rough</li>
         <li>Live court availability for NYC Parks is coming in the spring</li>
       </ul>
+      {reviewsEnabled && (
+        <p className="muted">Ratings need no account. We keep the stars, comment and name you post, never an email or IP address.</p>
+      )}
       <p className="muted">Powered by NYC tennis fans. Spot something wrong? Let us know.</p>
     </Sheet>
   )

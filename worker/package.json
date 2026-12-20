@@ -1,0 +1,14 @@
+{
+  "name": "tennis-map-reviews",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute tennis-map-reviews --remote --file schema.sql",
+    "db:init:local": "wrangler d1 execute tennis-map-reviews --local --file schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

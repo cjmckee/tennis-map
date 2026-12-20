@@ -5,6 +5,7 @@ import { listPrice, venueStatus } from '../lib/status'
 import type { SlotResult } from '../lib/slot'
 import { VenueIcon } from './VenueIcon'
 import { fmtMiles } from '../lib/geo'
+import { fmtStars, type Summaries, type VenueSummary } from '../lib/reviews'
 
 export interface ListItem {
   venue: Venue
@@ -25,7 +26,7 @@ function surfaceTags(v: Venue): { label: string; color?: string }[] {
 
 export const money = (n: number) => (n === 0 ? 'Free' : `$${Number.isInteger(n) ? n : n.toFixed(2).replace(/\.00$/, '')}`)
 
-function Row({ venue: v, result, now, miles, wx }: ListItem & { now: Date; miles?: number; wx?: WeatherAt }) {
+function Row({ venue: v, result, now, miles, wx, rating }: ListItem & { now: Date; miles?: number; wx?: WeatherAt; rating?: VenueSummary }) {
   let price: string
   let permit = false
   let badge: { text: string; tone: string }
@@ -57,6 +58,11 @@ function Row({ venue: v, result, now, miles, wx }: ListItem & { now: Date; miles
         <span className={`badge sm ${badge.tone}`}>{badge.text}</span>
       </span>
       <span className="vrow-tags">
+        {rating && (
+          <span className="vrow-rating" aria-label={`Rated ${fmtStars(rating.overall)} out of 5 by ${rating.count}`}>
+            ★ {fmtStars(rating.overall)} <span className="muted">({rating.count})</span>
+          </span>
+        )}
         <span className="tag sm">{v.borough}</span>
         {surfaceTags(v).map((t) => (
           <span key={t.label} className="tag sm surface" style={t.color ? { ['--sc' as string]: t.color } : undefined}>
@@ -77,6 +83,7 @@ export function VenueList({
   distances,
   forecast,
   at,
+  ratings,
 }: {
   sections: ListSection[]
   now: Date
@@ -84,6 +91,7 @@ export function VenueList({
   distances?: Map<string, number>
   forecast?: Forecast | null
   at?: Date
+  ratings?: Summaries
 }) {
   if (!sections.some((s) => s.items.length)) return <p className="empty">No venues match these filters.</p>
   return (
@@ -108,6 +116,7 @@ export function VenueList({
                         {...it}
                         now={now}
                         miles={distances?.get(it.venue.id)}
+                        rating={ratings?.[it.venue.id]}
                         wx={forecast && it.venue.setting === 'outdoor' && !dim ? weatherAt(forecast, at ?? now) : undefined}
                       />
                     </button>

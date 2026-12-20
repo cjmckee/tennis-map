@@ -70,6 +70,8 @@ a { color: var(--accent); }
 .brand h1 { font-size: 17px; margin: 0; letter-spacing: -0.01em; }
 .about { margin-left: auto; font-size: 15px; min-height: 36px; }
 .filter-row { display: flex; align-items: center; gap: 8px; margin-right: -16px; }
+/* On narrow phones the chip row can run past the screen edge: clip it so the page never gets wider than the screen */
+.bar { overflow-x: clip; }
 .filter-row .divider { flex: none; width: 1px; height: 24px; background: var(--line); }
 .chips-scroll { position: relative; flex: 1; }
 .when-pill {
@@ -371,3 +373,41 @@ a { color: var(--accent); }
 @media (max-width: 599px) { .sheet.wide { height: 94vh; } }
 /* CatchCorner's desktop layout needs ~1200px. Below that, size the modal for its clean list layout instead */
 @media (min-width: 600px) and (max-width: 1339px) { .sheet.wide { width: min(560px, 100%); } }
+
+/* Ratings and comments */
+.stars { position: relative; display: inline-block; line-height: 1; letter-spacing: 1px; white-space: nowrap; }
+.stars-bg { color: #d9d9d2; }
+.stars-fg { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: #d99a00; }
+.vrow-rating { font-size: 13px; font-weight: 600; color: #8a5300; white-space: nowrap; }
+.vrow-rating .muted { font-weight: 400; }
+.review-summary { display: flex; flex-direction: column; gap: 10px; }
+.review-score { display: flex; align-items: center; gap: 10px; }
+.review-score b { font-size: 28px; line-height: 1; }
+.aspect-bars { margin: 0; display: grid; gap: 6px; }
+.aspect-bars div { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 10px; font-size: 13px; }
+.aspect-bars dt { color: var(--muted); }
+.aspect-bars dd { margin: 0; display: flex; align-items: center; gap: 8px; }
+.bar-track { flex: 1; height: 6px; border-radius: 3px; background: var(--line-2); overflow: hidden; }
+.bar-fill { display: block; height: 100%; background: #d99a00; border-radius: 3px; }
+.review-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.review-list li { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.review-list li.mine { background: var(--accent-soft); margin: 0 -16px; padding: 12px 16px; }
+.review-head { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.review-text { margin: 0; font-size: 15px; white-space: pre-line; overflow-wrap: anywhere; }
+.review-actions { display: flex; gap: 16px; font-size: 13px; }
+.link.quiet { color: var(--muted); font-weight: 400; }
+.reviews > .btn { align-self: flex-start; }
+.review-form { display: flex; flex-direction: column; gap: 14px; }
+.star-input { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.star-label { display: flex; flex-direction: column; font-size: 15px; }
+.star-label .muted { font-size: 13px; }
+.star-buttons { display: flex; flex: none; }
+.star-buttons button { width: 40px; height: 44px; border: 0; background: none; font-size: 28px; line-height: 1; color: #d9d9d2; padding: 0; }
+.star-buttons button.on { color: #d99a00; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.field textarea, .field input { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); resize: vertical; }
+.field textarea:focus, .field input:focus { outline: 2px solid var(--accent); background: var(--bg); }
+.field .count { align-self: flex-end; margin: 0; }
+.form-error { margin: 0; color: var(--red-fg); font-size: 14px; }
+.turnstile:empty { display: none; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }

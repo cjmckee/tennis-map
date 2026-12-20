@@ -9,6 +9,8 @@ import type { SheetKind } from './InfoSheets'
 import { fmtSlot, rulesHit, type SlotQuery, type SlotResult } from '../lib/slot'
 import { money } from './VenueList'
 import { VenueIcon } from './VenueIcon'
+import { Reviews } from './Reviews'
+import { reviewsEnabled } from '../lib/reviewsApi'
 
 const SETTING = { indoor: 'Indoor', outdoor: 'Outdoor', both: 'In + out' } as const
 
@@ -223,6 +225,7 @@ export function VenueDetail({
   slot,
   onChangeWhen,
   forecast,
+  onReviewsChanged,
 }: {
   venue: Venue
   onClose: () => void
@@ -231,6 +234,7 @@ export function VenueDetail({
   slot?: { q: SlotQuery; r: SlotResult }
   onChangeWhen: () => void
   forecast?: Forecast | null
+  onReviewsChanged?: () => void
 }) {
   const status = slot ? { label: slot.r.label, tone: slot.r.tone, open: slot.r.verdict !== 'closed' } : venueStatus(v, now)
   const hit = slot ? rulesHit(v, slot.q) : undefined
@@ -370,6 +374,8 @@ export function VenueDetail({
           </div>
           {surfaceTypes.length > 0 && <p className="fine">Tap a surface to see how it plays</p>}
         </section>
+
+        {reviewsEnabled && <Reviews key={v.id} venue={v} onChanged={() => onReviewsChanged?.()} />}
 
         <section>
           <h3>Getting there</h3>

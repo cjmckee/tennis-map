@@ -16,6 +16,7 @@ Interactive map of NYC showing every publicly bookable tennis court. Users searc
 
 ## Product decisions (2026-12-04, evening)
 - **Focus order:** venue details first (surfaces, features, transit, structured prices), then "when and how much" search, then expected availability, then ratings/comments.
+- **Focus order revised (2026-12-20):** ratings/comments move ahead of availability. Availability is a summer-only feature: off-season there is nothing to scrape (NYC Parks pages redirect, clubs are login-gated, CatchCorner is bot-protected, the Sutton East feed is empty), and the alec-hue history runs Jun 21 – Nov 11 with no winter data. Availability work (M2, M4) is parked until March 2027, ahead of the April 3 Parks season.
 - **Layout:** works on desktop and mobile. Desktop: left side panel (list or venue details) plus map. Mobile: map with a bottom sheet. Filters as chips in the header.
 - **Pins:** each venue has its own color and line-drawn icon (not logos). Round = public, rounded square = club, faded = walk-on only or closed.
 - **Prices:** structured rate tables (`RateTable` → `RateRule` by weekday/weekend/daily and time band), best effort from each club's published price grid. The rate for the current hour is highlighted.
@@ -94,15 +95,30 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
   - Court 16 FiDi: no tennis court rental (classes, lessons, ball machine $126/hr non-member; court rental is pickleball only). Removed.
   - NYC Parks ids confirmed via alec-hue/nyc-tennis-courts `tennis.py`: 2 Riverside 119, 3 Riverside Clay 96, 9 Sportime, 12 Central Park, 13 Sutton East. Off-season, every /availability/{id} redirects to the main page.
 
-### M2 — Availability ingestion
+### M2 — Availability ingestion (summer only, parked until March 2027)
+- Nothing to read off-season. Restart in March so it's ready for the Apr 3, 2027 Parks season. NYC Parks still blocks datacenter IPs, and Cody asked for no scheduled jobs for now, so the scraper host is still an open question.
 - Scraper adapters (start with NYC Parks) → `Slot { venueId, court?, start, end, status, price, bookingUrl, fetchedAt }`.
 - Scheduled Action every ~30 min; write latest + history JSON to `data` branch.
 
 ### M3 — Search UX
 - Query by date, time window, area, max price. Results list + pins colored by availability; deep links to book.
 
-### M4 — Anticipated availability
+### M4 — Anticipated availability (summer only, parked until March 2027)
 - Open-probability by venue × weekday × hour from history; show beyond 7 days and for sources without live data.
+- Only source: alec-hue/nyc-tennis-courts history (Jun 21 – Nov 11, 2026, 5 Parks sites). Summer hints only, no winter. Check its license before reuse, and credit it.
+
+### M4.5 — Ratings and comments (next, started 2026-12-20)
+- Free stack: Cloudflare Worker + D1 + Turnstile, all on the free tier. Code in `worker/`, setup steps in `worker/README.md`.
+- No login. One rating per device per venue: overall stars (required), Courts / Booking / Value stars (optional), comment up to 600 characters, display name up to 30 (optional).
+- Random device ID in localStorage. The server only keeps a hash of it mixed with the venue id, so one person's reviews can't be linked across venues. That device can edit or delete its own rating.
+- Never stored: emails, passwords, raw IPs. Rate limiting uses an IP hash keyed by a secret salt and the date, so it changes every day.
+- Moderation: Report button (with Turnstile). A review with 3 reports is hidden until Cody checks it. Manual delete with wrangler (commands in `worker/README.md`).
+- The site only shows reviews when `VITE_REVIEWS_API` is set, so nothing changes until the Worker is deployed.
+- [x] Worker API, D1 schema, tests against SQLite (`worker/src/api.test.ts`).
+- [x] "What players say" section on venue cards (summary, aspect bars, comments, Edit/Delete/Report), rating form with Turnstile, stars on list rows.
+- [x] Tested end to end locally (wrangler dev + Turnstile test keys): post, list stars, edit, delete, phone layout.
+- [ ] Cody: Cloudflare setup (D1 database, Turnstile widget, secrets, deploy), then the `REVIEWS_API` and `TURNSTILE_SITE_KEY` repo variables. Steps in `worker/README.md`.
+- [ ] Later: "Top rated" sort, stars in the card header.
 
 ### M5 — Expand
 - Other boroughs (Alley Pond, Cunningham, McCarren, Mill Pond), more clubs, alerts.
@@ -154,3 +170,4 @@ GitHub Pages serves only static files, and the browser can't call booking sites 
 - **2026-12-05:** Filled the remaining gaps Cody settled: NTC and Cunningham court counts, Riverbank and Octagon surfaces, Sutton East and McCarren rate tables. Green clay explainer mentions Har-Tru.
 - **2026-12-05:** Name and logo: "NYC Tennis Map" in the tab and header. Logo is a tennis ball rising like a sun behind a line-drawn skyline, same style as the venue icons (favicon.svg, apple-touch-icon.png, header).
 - **2026-12-07:** Seasonal walk-on (summer with permit, winter without) now shows as one row on the card, with a note for the other season. Data keeps both options. 57 tests.
+- **2026-12-20:** Reprioritized: availability is summer-only (no winter data to scrape or predict from), parked until March. Ratings and comments built: Cloudflare Worker + D1 + Turnstile in `worker/`, venue-card section, rating form, list stars, deploy workflows. Off until Cody does the Cloudflare setup in `worker/README.md`. Fixed the page being wider than the screen on phones (header chip row). 71 tests.

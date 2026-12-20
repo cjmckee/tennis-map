@@ -17,6 +17,8 @@ import { fromSearch, slotFor, toSearch, whenLabel, type When } from './lib/when'
 import type { ListSection } from './components/VenueList'
 import { money } from './components/VenueList'
 import { milesBetween, roughLocation, roughen, type Origin } from './lib/geo'
+import type { Summaries } from './lib/reviews'
+import { loadSummaries, reviewsEnabled } from './lib/reviewsApi'
 
 type Filter = 'reserve' | 'indoor' | 'clay' | 'public' | 'private'
 
@@ -138,6 +140,12 @@ export default function App() {
   useEffect(() => {
     loadForecast().then(setForecast)
   }, [])
+  // Ratings per venue for the list. Only when the reviews Worker is configured.
+  const [ratings, setRatings] = useState<Summaries | undefined>()
+  const refreshRatings = useCallback((fresh = false) => {
+    if (reviewsEnabled) loadSummaries(fresh).then(setRatings, () => {})
+  }, [])
+  useEffect(() => refreshRatings(), [refreshRatings])
   const [when, setWhen] = useState<When>(() => {
     const fromUrl = fromSearch(window.location.search, now)
     if (fromUrl) return fromUrl
@@ -407,6 +415,7 @@ export default function App() {
               slot={slot ? { q: slot, r: results.get(selected.id)! } : undefined}
               forecast={forecast}
               onChangeWhen={() => setPickerOpen(true)}
+              onReviewsChanged={() => refreshRatings(true)}
             />
           ) : (
             <>
@@ -463,7 +472,7 @@ export default function App() {
                   aria-label="Search venues"
                 />
               </div>
-              <VenueList sections={sections} now={now} onPick={setSelected} distances={distances} forecast={forecast} at={slot?.start ?? now} />
+              <VenueList sections={sections} now={now} onPick={setSelected} distances={distances} forecast={forecast} at={slot?.start ?? now} ratings={ratings} />
             </>
           )}
         </aside>

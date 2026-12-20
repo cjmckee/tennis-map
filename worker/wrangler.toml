@@ -1,0 +1,12 @@
+name = "tennis-map-reviews"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://cjmckee.github.io,http://localhost:5173"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tennis-map-reviews"
+# Paste the id that `npx wrangler d1 create tennis-map-reviews` prints
+database_id = "REPLACE_WITH_DATABASE_ID"
