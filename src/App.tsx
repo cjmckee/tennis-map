@@ -17,7 +17,6 @@ import { fromSearch, slotFor, toSearch, whenLabel, type When } from './lib/when'
 import type { ListSection } from './components/VenueList'
 import { money } from './components/VenueList'
 import { milesBetween, roughLocation, roughen, type Origin } from './lib/geo'
-import { pinLabel } from './lib/info'
 import type { Summaries } from './lib/reviews'
 import { loadSummaries, reviewsEnabled } from './lib/reviewsApi'
 
@@ -257,7 +256,7 @@ export default function App() {
       const r = results.get(id)
       const label = pin.querySelector('.pin-label') as HTMLElement
       const priced = r && (r.verdict === 'book' || r.verdict === 'later') && r.price !== undefined
-      label.textContent = priced ? money(r!.price!) : pinLabel(v.name)
+      label.textContent = priced ? money(r!.price!) : v.short
       pin.classList.toggle('priced', !!priced)
       pin.classList.toggle('later', r?.verdict === 'later')
       pin.classList.toggle('shut', r ? r.verdict === 'closed' : !venueStatus(v, now).open)
