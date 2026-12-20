@@ -59,3 +59,18 @@ export function lineStyle(line: string): { bg: string; fg: string; bus: boolean 
   for (const [re, bg, fg] of LINE_COLORS) if (re.test(line)) return { bg, fg: fg ?? '#fff', bus: false }
   return { bg: line === 'Tram' ? '#d6336c' : '#2b5797', fg: '#fff', bus: true }
 }
+
+/** Pin label text: the venue's full name, split into two even lines when it's long */
+export function pinLabel(name: string, maxOneLine = 18): string {
+  if (name.length <= maxOneLine) return name
+  let best = name
+  let bestLongest = Infinity
+  for (let i = name.indexOf(' '); i > 0; i = name.indexOf(' ', i + 1)) {
+    const longest = Math.max(i, name.length - i - 1)
+    if (longest < bestLongest) {
+      bestLongest = longest
+      best = `${name.slice(0, i)}\n${name.slice(i + 1)}`
+    }
+  }
+  return best
+}

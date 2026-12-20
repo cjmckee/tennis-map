@@ -1,4 +1,5 @@
 import { glyph } from '../lib/icons'
+import { pinLabel } from '../lib/info'
 import { isReservable } from '../lib/status'
 import type { Venue } from '../lib/types'
 
@@ -13,7 +14,7 @@ export function VenueIcon({ venue, size = 36, dim = false }: { venue: Venue; siz
   )
 }
 
-/** The same badge as a map marker, with a name label shown when zoomed in */
+/** The same badge as a map marker, with a name label shown when zoomed in (the full name, as on the card) */
 export function pinElement(v: Venue, open: boolean, onClick: () => void): HTMLButtonElement {
   const el = document.createElement('button')
   const walkOnly = !isReservable(v)
@@ -21,7 +22,7 @@ export function pinElement(v: Venue, open: boolean, onClick: () => void): HTMLBu
   el.style.setProperty('--c', v.color)
   el.setAttribute('aria-label', v.name)
   el.innerHTML = `<span class="pin-badge">${glyph(v.icon, walkOnly ? 14 : 17)}</span><span class="pin-label"></span>`
-  ;(el.querySelector('.pin-label') as HTMLElement).textContent = v.short
+  ;(el.querySelector('.pin-label') as HTMLElement).textContent = pinLabel(v.name)
   el.onclick = (e) => {
     e.stopPropagation()
     onClick()
