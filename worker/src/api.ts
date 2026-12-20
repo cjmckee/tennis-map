@@ -156,12 +156,12 @@ async function limit(env: Env, ipKey: string, now: Date) {
   const row = await env.DB.prepare('INSERT INTO hits (key, hour, n) VALUES (?, ?, 1) ON CONFLICT (key, hour) DO UPDATE SET n = n + 1 RETURNING n')
     .bind(ipKey, hour)
     .first<{ n: number }>()
-  if ((row?.n ?? 0) > WRITES_PER_HOUR) throw new HttpError(429, 'Too many changes. Try again in an hour.')
+  if ((row?.n ?? 0) > WRITES_PER_HOUR) throw new HttpError(429, 'Too many changes, try again in an hour')
 }
 
 async function human(env: Env, deps: Deps, token: unknown, ip?: string) {
-  if (typeof token !== 'string' || !token || token.length > 2048) throw new HttpError(400, 'Missing check')
-  if (!(await deps.verify(token, env.TURNSTILE_SECRET, ip))) throw new HttpError(403, 'The check failed. Try again.')
+  if (typeof token !== 'string' || !token || token.length > 2048) throw new HttpError(400, 'Spam check missing, try again')
+  if (!(await deps.verify(token, env.TURNSTILE_SECRET, ip))) throw new HttpError(403, 'Spam check failed, try again')
 }
 
 function cors(req: Request, env: Env): Record<string, string> {

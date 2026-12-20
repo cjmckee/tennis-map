@@ -61,7 +61,8 @@ function ReviewForm({ venue, existing, onClose, onSaved }: { venue: Venue; exist
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!overall || !token || busy) return
+    if (!overall) return setError('Pick an overall rating first')
+    if (!token || busy) return
     setBusy(true)
     setError('')
     try {
@@ -79,16 +80,22 @@ function ReviewForm({ venue, existing, onClose, onSaved }: { venue: Venue; exist
   }
 
   return (
-    <Sheet title={`${existing ? 'Edit your rating' : 'Rate'} · ${venue.short}`} onClose={onClose}>
+    <Sheet title={existing ? 'Edit your rating' : `Rate ${venue.name}`} onClose={onClose}>
       <form className="review-form" onSubmit={submit}>
-        <StarInput label="Overall" value={overall} onChange={setOverall} />
+        <StarInput
+          label="Overall"
+          value={overall}
+          onChange={(n) => {
+            setOverall(n)
+            setError('')
+          }}
+        />
+        <div className="eyebrow muted-eyebrow">Optional</div>
         {ASPECTS.map((a) => (
           <StarInput key={a.key} label={a.label} hint={a.hint} optional value={aspects[a.key]} onChange={(n) => setAspects((s) => ({ ...s, [a.key]: n }))} />
         ))}
         <label className="field">
-          <span>
-            <strong>Comment</strong> <span className="muted">Optional</span>
-          </span>
+          <strong>Comment</strong>
           <textarea
             rows={4}
             maxLength={LIMITS.comment}
@@ -96,29 +103,30 @@ function ReviewForm({ venue, existing, onClose, onSaved }: { venue: Venue; exist
             onChange={(e) => setComment(e.target.value)}
             placeholder="Court condition, crowds, booking tips"
           />
-          <span className="fine count">
-            {comment.length}/{LIMITS.comment}
-          </span>
+          {comment.length > LIMITS.comment - 100 && (
+            <span className="fine count">
+              {comment.length}/{LIMITS.comment}
+            </span>
+          )}
         </label>
         <label className="field">
           <span>
-            <strong>Name</strong> <span className="muted">Optional, shown with your rating</span>
+            <strong>Name</strong> <span className="muted">Shown with your rating</span>
           </span>
           <input type="text" maxLength={LIMITS.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
         </label>
-        <p className="fine">No account needed. We keep your stars, comment and name, nothing else. Only this device can edit or delete it.</p>
+        <p className="fine">No account needed · only this device can edit or delete it</p>
         <Turnstile key={tries} onToken={setToken} onError={() => setCheckFailed(true)} />
         {checkFailed && !token && <p className="form-error">The spam check didn't load. Turn off blockers for this page or try again later.</p>}
         {error && <p className="form-error">{error}</p>}
         <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={!overall || !token || busy}>
-            {busy ? 'Saving…' : existing ? 'Save' : 'Post'}
+          <button type="submit" className="btn primary" disabled={!token || busy}>
+            {!token ? 'Checking…' : busy ? 'Saving…' : existing ? 'Save' : 'Post'}
           </button>
           <button type="button" className="btn" onClick={onClose}>
             Cancel
           </button>
         </div>
-        {!overall && <p className="fine">Pick an overall rating to post</p>}
       </form>
     </Sheet>
   )
@@ -146,19 +154,20 @@ function ReportSheet({ review, onClose }: { review: Review; onClose: () => void 
     <Sheet title="Report this rating" onClose={onClose}>
       {state === 'done' ? (
         <>
-          <p>Thanks. We'll take a look.</p>
+          <p>Thanks, we'll take a look</p>
           <button className="btn" onClick={onClose}>
             Close
           </button>
         </>
       ) : (
         <>
-          <p>For spam, insults or anything that isn't about the courts. A rating that a few people report is hidden until we check it.</p>
+          <p>For spam, insults or anything that isn't about the courts</p>
+          <p className="fine">After a few reports it's hidden until we check it</p>
           <Turnstile key={tries} onToken={setToken} />
           {error && <p className="form-error">{error}</p>}
           <div className="btn-row">
             <button className="btn primary" disabled={!token || state === 'busy'} onClick={send}>
-              Report
+              {!token ? 'Checking…' : 'Report'}
             </button>
             <button className="btn" onClick={onClose}>
               Cancel
@@ -202,7 +211,74 @@ function SummaryBlock({ s }: { s: VenueSummary }) {
   )
 }
 
-/** "What players say" section on a venue card */
+/** One rating in the list, with Edit/Delete for your own and Report for others' */
+function ReviewItem({ r, onEdit, onDeleted, onReport }: { r: Review; onEdit: () => void; onDeleted: () => void; onReport: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const remove = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await deleteReview(r.id)
+      onDeleted()
+    } catch (err) {
+      setError((err as Error).message)
+      setBusy(false)
+    }
+  }
+  return (
+    <li className={r.mine ? 'mine' : ''}>
+      <div className="review-head">
+        <Stars value={r.overall} size={14} />
+        <span className="review-by">
+          <strong>{r.name ?? 'A player'}</strong>
+          <span className="muted">
+            {' '}
+            · {fmtMonth(r.createdAt)}
+            {r.updatedAt !== r.createdAt && ' · edited'}
+          </span>
+        </span>
+        {r.mine && <span className="badge green sm">You</span>}
+      </div>
+      {r.hidden && (
+        <div>
+          <span className="badge amber sm">Hidden after reports · only you can see it</span>
+        </div>
+      )}
+      {r.comment && <p className="review-text">{r.comment}</p>}
+      {error && <p className="form-error">{error}</p>}
+      <div className="review-actions">
+        {!r.mine ? (
+          <button className="link quiet" onClick={onReport}>
+            Report
+          </button>
+        ) : confirming ? (
+          <>
+            <span>Delete your rating?</span>
+            <button className="link danger" disabled={busy} onClick={remove}>
+              {busy ? 'Deleting…' : 'Delete'}
+            </button>
+            <button className="link" onClick={() => setConfirming(false)}>
+              Keep it
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="link" onClick={onEdit}>
+              Edit
+            </button>
+            <button className="link" onClick={() => setConfirming(true)}>
+              Delete
+            </button>
+          </>
+        )}
+      </div>
+    </li>
+  )
+}
+
+/** Ratings section on a venue card */
 export function Reviews({ venue, onChanged }: { venue: Venue; onChanged: () => void }) {
   const [data, setData] = useState<{ summary: VenueSummary | null; reviews: Review[] } | 'loading' | 'error'>('loading')
   const [editing, setEditing] = useState<Review | 'new' | null>(null)
@@ -222,21 +298,13 @@ export function Reviews({ venue, onChanged }: { venue: Venue; onChanged: () => v
     onChanged()
   }
 
-  const remove = async (r: Review) => {
-    if (!window.confirm('Delete your rating?')) return
-    try {
-      await deleteReview(r.id)
-      changed()
-    } catch (err) {
-      window.alert((err as Error).message)
-    }
-  }
-
-  const mine = typeof data === 'object' ? data.reviews.find((r) => r.mine) : undefined
+  // your own rating first, then the server's order (comments first, newest first)
+  const reviews = typeof data === 'object' ? [...data.reviews].sort((a, b) => Number(!!b.mine) - Number(!!a.mine)) : []
+  const mine = reviews.find((r) => r.mine)
 
   return (
     <section className="reviews">
-      <h3>What players say</h3>
+      <h3>Ratings</h3>
       {data === 'loading' && <p className="muted">Loading ratings…</p>}
       {data === 'error' && (
         <p className="muted">
@@ -249,43 +317,18 @@ export function Reviews({ venue, onChanged }: { venue: Venue; onChanged: () => v
       {typeof data === 'object' && (
         <>
           {data.summary ? <SummaryBlock s={data.summary} /> : <p className="muted">No ratings yet</p>}
-          {data.reviews.length > 0 && (
+          {reviews.length > 0 && (
             <ul className="review-list">
-              {data.reviews.map((r) => (
-                <li key={r.id} className={r.mine ? 'mine' : ''}>
-                  <div className="review-head">
-                    <Stars value={r.overall} size={14} />
-                    <span className="review-by">
-                      <strong>{r.mine ? 'You' : (r.name ?? 'A player')}</strong>
-                      <span className="muted"> · {fmtMonth(r.createdAt)}</span>
-                      {r.updatedAt !== r.createdAt && <span className="muted"> · edited</span>}
-                    </span>
-                  </div>
-                  {r.hidden && <p className="badge amber">Hidden after reports, only you can see it</p>}
-                  {r.comment && <p className="review-text">{r.comment}</p>}
-                  <div className="review-actions">
-                    {r.mine ? (
-                      <>
-                        <button className="link" onClick={() => setEditing(r)}>
-                          Edit
-                        </button>
-                        <button className="link" onClick={() => remove(r)}>
-                          Delete
-                        </button>
-                      </>
-                    ) : (
-                      <button className="link quiet" onClick={() => setReporting(r)}>
-                        Report
-                      </button>
-                    )}
-                  </div>
-                </li>
+              {reviews.map((r) => (
+                <ReviewItem key={r.id} r={r} onEdit={() => setEditing(r)} onDeleted={changed} onReport={() => setReporting(r)} />
               ))}
             </ul>
           )}
-          <button className="btn" onClick={() => setEditing(mine ?? 'new')}>
-            {mine ? 'Edit your rating' : 'Rate this place'}
-          </button>
+          {!mine && (
+            <button className="btn" onClick={() => setEditing('new')}>
+              Rate these courts
+            </button>
+          )}
         </>
       )}
       {editing && <ReviewForm venue={venue} existing={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} onSaved={changed} />}
